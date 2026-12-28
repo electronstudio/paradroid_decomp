@@ -138,10 +138,10 @@ Treat a routine as already analyzed if its entry-point key (`(region_id, address
         *   Labeled `p_XXXX` (`"type": "Pointer"`) in a `Code` block or named as an interrupt/vector handler (`irq_*`, `nmi_*`, `isr_*`) during Phase 1B, **OR**
         *   Referenced by code that writes to software or hardware interrupt vectors (`$0314`–`$0319` on C64/C128/VIC-20/Plus/4, `$0090`–`$0095` on PET, or `$FFFA`–`$FFFF` NMI/RESET/IRQ vectors, verified via `r2000_get_cross_references`).
 2.  **Launch Wave 2A Subagents & Wait:**
-    *   Spawn `r2000-cbm-principal-swe` subagents (up to 7 concurrent) for the Wave 2A anchor routines using the Phase 2 Subagent Prompt below.
+    *   Spawn `r2000-cbm-principal-swe` subagents (up to 4 concurrent) for the Wave 2A anchor routines using the Phase 2 Subagent Prompt below.
     *   **CRITICAL WAVE 2A BARRIER:** **Wait for all Wave 2A subagents to complete before starting Wave 2B** so that global initialization context, IRQ vector chains, newly created relocated Address Regions (from `r2000_set_region`), and top-level labels are persisted first.
 
-### Wave 2B — Metadata-Only Leaf-First Call-Graph Ordering (Rolling Window, Max 7)
+### Wave 2B — Metadata-Only Leaf-First Call-Graph Ordering (Rolling Window, Max 4)
 
 1.  **Re-Fetch Updated Metadata After Wave 2A:**
     *   Call `r2000_list_regions` (to pick up any relocated regions created by Wave 2A's `start`/init routines).
@@ -169,11 +169,11 @@ Treat a routine as already analyzed if its entry-point key (`(region_id, address
         *   `out_degree == 0` (**pure leaf routines** that make 0 calls to unanalyzed subroutines) are placed **first**.
         *   Intermediate helper routines (`out_degree == 1, 2, ...`) follow next.
         *   High-level dispatchers with the largest `out_degree` are placed **last**, so their callees already have descriptive names and header comments when the dispatcher is analyzed.
-4.  **Launch Wave 2B Subagents (Rolling Window of Max 7 Concurrent):**
+4.  **Launch Wave 2B Subagents (Rolling Window of Max 4 Concurrent):**
     *   **Agent Type:** Invoke **`r2000-cbm-principal-swe`** for each routine.
     *   **Explicit Target Identification:** Always pass explicit `address` (`$XXXX` / decimal `NNNNN`), `region_id` (if inside an Address Region), and `offset`; never rely on the editor cursor position.
-    *   **Concurrency Limit:** Maintain a rolling window of at most **7 concurrent `r2000-cbm-principal-swe` subagents**:
-        1.  Launch up to 7 subagents from the leaf-first queue.
+    *   **Concurrency Limit:** Maintain a rolling window of at most **4 concurrent `r2000-cbm-principal-swe` subagents**:
+        1.  Launch up to 4 subagents from the leaf-first queue.
         2.  As soon as any subagent finishes, immediately launch the next routine in the sorted queue into the freed slot without waiting for the entire batch to drain.
         3.  Continue until all queued routines complete.
         4.  If a subagent fails with a quota error (`RESOURCE_EXHAUSTED` / Code 429), log the event and retry that routine sequentially after a short delay.
@@ -202,7 +202,7 @@ Treat a routine as already analyzed if its entry-point key (`(region_id, address
 
 ---
 
-## Phase 3 — Clustered Symbol Analysis (Rolling Window, Max 7)
+## Phase 3 — Clustered Symbol Analysis (Rolling Window, Max 4)
 
 Launch `r2000-cbm-principal-swe` subagents to analyze all remaining unanalyzed data symbols, zero-page pointers, self-modifying code (SMC) operands, and external ROM/KERNAL symbols (including isolated region externals), clustering adjacent 16-bit candidate pairs within the same space to eliminate concurrent edit collisions.
 
@@ -235,11 +235,11 @@ Group candidate unanalyzed symbols from Step 3.1 by `region_id` (using `None` fo
 3.  **Consecutive RAM / SMC Pair (`>= $0100`):** Whenever two unanalyzed internal/RAM/SMC symbols (`f_XXXX`, `a_XXXX`, `p_XXXX`) in the same space sit at consecutive addresses `$ADDR` and `$(ADDR + 1)` (such as a 16-bit variable `score_lo`/`score_hi` or a 16-bit self-modified operand at `instr + 1` and `instr + 2`), **group `($ADDR, $(ADDR + 1))` into a single subagent task** and advance past both symbols.
 4.  **Single Symbol Task:** Any remaining symbol `$ADDR` without an immediately adjacent unanalyzed partner in the same space forms a single-address subagent task.
 
-### 3.3 Launch Parallel Symbol Subagents (Rolling Window, Max 7)
+### 3.3 Launch Parallel Symbol Subagents (Rolling Window, Max 4)
 
 *   **Agent Type:** Invoke **`r2000-cbm-principal-swe`** for each symbol task (single address or clustered pair).
 *   **Explicit Target Identification:** Pass explicit hex/decimal addresses (`$XXXX` / `NNNNN`, or `$XXXX` and `$(XXXX+1)`), plus `region_id` and `offset` when present. Never rely on the editor cursor position.
-*   **Concurrency Limit & Full Queue Processing:** Maintain a rolling window of at most **7 concurrent `r2000-cbm-principal-swe` subagents**. Process the entire symbol task queue without truncating or stopping early. If a subagent hits `RESOURCE_EXHAUSTED` (Code 429), log the event and retry sequentially after a short delay.
+*   **Concurrency Limit & Full Queue Processing:** Maintain a rolling window of at most **4 concurrent `r2000-cbm-principal-swe` subagents**. Process the entire symbol task queue without truncating or stopping early. If a subagent hits `RESOURCE_EXHAUSTED` (Code 429), log the event and retry sequentially after a short delay.
 *   **Phase 3 Subagent Prompt** (explicitly instructing *"You are already running as the `r2000-cbm-principal-swe` subagent; do NOT read `.agent/agents/r2000_cbm_principal_swe.md`."*):
 
     > You are already running as the r2000-cbm-principal-swe subagent; do NOT read .agent/agents/r2000_cbm_principal_swe.md.
@@ -276,7 +276,7 @@ Group candidate unanalyzed symbols from Step 3.1 by `region_id` (using `None` fo
 2.  **Audit Remaining Auto-Labels:**
     *   Inspect the symbol list for any remaining unanalyzed auto-generated routine or data/pointer/external labels: `s_XXXX`, `zpp_XX`, `zpf_XX`, `zpa_XX`, `a_00XX`, `f_00XX`, `p_00XX`, `p_XXXX`, `f_XXXX`, `a_XXXX`, `e_XXXX` (keyed by `(region_id, address)` / `offset`).
     *   **Exclude from Unanalyzed Failures:** Ignore `b_XXXX` local branch labels, `r_XXXX` (`LabelType::Return`) return labels, internal `j_XXXX` (`LabelType::Jump`) branch labels, and `"type": "PreLabel"` entries.
-    *   **Straggler Fix-Up Wave:** If any analyzable routine (`s_XXXX` lacking a line comment, including newly discovered routines inside relocated regions) or symbol (`zpp_XX`, `zpf_XX`, `zpa_XX`, `a_00XX`, `f_00XX`, `p_00XX`, `p_XXXX`, `f_XXXX`, `a_XXXX`, `e_XXXX`) remains unanalyzed (for example, newly created during Phase 2/3 or the second byte of a pair), spawn a fix-up wave of `r2000-cbm-principal-swe` subagents (max 7 concurrent, including the `"You are already running as the r2000-cbm-principal-swe subagent; do NOT read .agent/agents/r2000_cbm_principal_swe.md."` directive and any `region_id`/`offset`) using the Phase 2 or Phase 3 prompt template to complete them before generating the final report.
+    *   **Straggler Fix-Up Wave:** If any analyzable routine (`s_XXXX` lacking a line comment, including newly discovered routines inside relocated regions) or symbol (`zpp_XX`, `zpf_XX`, `zpa_XX`, `a_00XX`, `f_00XX`, `p_00XX`, `p_XXXX`, `f_XXXX`, `a_XXXX`, `e_XXXX`) remains unanalyzed (for example, newly created during Phase 2/3 or the second byte of a pair), spawn a fix-up wave of `r2000-cbm-principal-swe` subagents (max 4 concurrent, including the `"You are already running as the r2000-cbm-principal-swe subagent; do NOT read .agent/agents/r2000_cbm_principal_swe.md."` directive and any `region_id`/`offset`) using the Phase 2 or Phase 3 prompt template to complete them before generating the final report.
 3.  **Final Project Save:**
     *   Call `r2000_save_project` to persist all changes.
     *   If `r2000_save_project` returns JSON-RPC error `-32603` (`"No active project path"`), treat it as a **non-fatal warning** and include an explicit reminder in the report below instructing the user to save a `.regen2000proj` file in the Regenerator 2000 TUI.

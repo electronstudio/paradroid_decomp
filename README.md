@@ -1,5 +1,7 @@
 # Paradroid (C64) — Unpacked Disassembly & Reassemblable Source
 
+[View the disassembled source](https://electronstudio.github.io/paradroid_decomp/paradroid.html)
+
 This workspace documents the Commodore 64 game **Paradroid** using Regenerator 2000
 (R2000). The goal is reassemblable, annotated 6502 source for the **unpacked** runtime
 image and a runnable unpacked build.

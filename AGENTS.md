@@ -20,9 +20,9 @@ Current state as of 2026-12-29:
   an image byte-identical to the VICE golden image.
 - A separate unpacked project has been analyzed and saved at
   `bin/paradroid_unpacked.regen2000proj` (SHA-256
-  `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`).
+  `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`).
 - **Step 3 (full analysis) is complete:** 0 `Undefined` blocks, classified blocks,
-  3 relocated Address Regions, 884 User labels after Step 5 cleanup, 5,176 comments (695 line, 4,481 side),
+  3 relocated Address Regions, 884 User labels after Step 5 cleanup, 5,141 comments (695 line, 4,446 side),
   and **0 analyzable Auto labels remaining** (only allowed `b_`/`j_`/`r_` auto labels
   remain). All 188 Wave-2B routine entry points plus 7 Wave-2A anchors are documented.
 - **Step 4 baseline is complete:** `build/paradroid.asm` exports and assembles to
@@ -36,12 +36,17 @@ Current state as of 2026-12-29:
   comments polished, and 3 large graphics assets converted to External File includes
   (sprites `$4C00-$50FF`, `$5400-$68FF`; merged charset `$7000-$7FFF`).
   `make check` / `tools/build.sh` and `tools/lint_project.py` provide reproducible
-  build + verification + integrity lint. Roundtrip parity and golden SHA-256 still
-  hold. 25 routines remain unscoped because other routines reference labels inside
-  them (R2000's 64tass/ca65 scope export cannot keep those cross-scope refs
-  assembling).
+  build + verification + integrity lint. The project settings description is
+  populated, SoundEvent side comments and stale `symbol/$hex` pairs were normalized,
+  tautological side comments were pruned, README.md was added, and lint now uses
+  minimum annotation/comment thresholds plus split-table midpoint guards. Roundtrip
+  parity and golden SHA-256 still hold. 25 routines remain unscoped because other
+  routines reference labels inside them (R2000's 64tass/ca65 scope export cannot keep
+  those cross-scope refs assembling).
 - Remaining work: Step 6 runnable unpacked D64 loader/packaging, Step 7 final
-  verification/handoff.
+  verification/handoff. Optional non-blocking follow-up: characterize the remaining
+  unknown data blobs (`gfx_0F0B`, `gfx_3EF4`, `overlay_data_e75d`, `data_C60D`,
+  `$CB0D-$CBFF`) with VICE coverage/watchpoints (documented in `PLAN.md`).
 
 ## Critical rules
 
@@ -78,9 +83,11 @@ Current state as of 2026-12-29:
 |---|---|
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
-| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`. |
+| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
 | `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → R2000 `--verify` → lint (`make check`). |
-| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, annotation counts, stale names, build payload/includes). |
+| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, minimum annotation/comment counts, stale names/artifacts, split-table midpoint guards, build payload/includes). |
+| `README.md` | Concise source map, runtime/region layout, conventions, build/verify quick start. |
+| `.gitignore` | Ignores Python `__pycache__/` and `*.pyc`. |
 | `reference/paradroid_golden_0801_B301.bin` | Golden VICE RAM dump `$0801–$B301`; 43,777 bytes; SHA-256 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`. |
 | `reference/paradroid_golden_zero_page_stack.bin` | `$0000–$01FF` (512 bytes) at first `$1000` execution. |
 | `reference/paradroid_golden_metadata.json` | Capture metadata, entry registers, snapshot info, machine config, sentinels. |
@@ -490,13 +497,16 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
 - 1,454 symbols on load: 884 User, 570 Auto (all allowed `b_`/`j_`/`r_`); 0 Auto
   Subroutine and 0 analyzable Auto data labels remain. (5 synthetic artifact labels
   were removed during Step 5 polish.)
-- 5,176 comments (695 line, 4,481 side); all stale pre-rename Auto names updated.
+- 5,141 comments (695 line, 4,446 side); all stale pre-rename Auto names updated.
 - Step 5 structuring: 170 routine scopes (`scope` annotations), 6 enums
   (`PlayerMode`, `SoundCommand`, `SoundEvent`, `VicLayout`, `ConsoleState`,
   `KeyCode`) with 87 immediate `enum_usage` sites, External File assets at
   `$4C00-$50FF` (20 sprites), `$5400-$68FF` (sprite bank), and merged charset
-  `$7000-$7FFF`; key routine headers and sound/artifact comments reviewed.
-- SHA-256 `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`.
+  `$7000-$7FFF`; key routine headers and sound/artifact comments reviewed. Final
+  polish normalized 40 SoundEvent side comments (clearing 21 duplicate STA
+  comments), replaced 38 stale `symbol/$hex` pairs with named labels where available,
+  and removed 21 tautological side comments; project description populated.
+- SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`.
 - Do not run `r2000_unpack_binary` on it (would clear analysis).
 - `build/paradroid.asm` / `build/paradroid.prg` 64tass export/assembly baseline:
   payload byte-identical to golden; both 64tass and ca65 `--verify` pass. Export
@@ -526,19 +536,19 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
   auto blocks/symbols from R2000 unpack pass, no BASIC stub (first bytes are game data).
   Phase 1A BASIC decoding does not apply; full routine/symbol/block analysis still does.
 
-## Step 5 completion / Step 6 handoff (next session starts here)
+## Step 5 + refinement completion / Step 6 handoff (next session starts here)
 
 Step 3 (full analysis), Step 4 (64tass roundtrip baseline), and Step 5 (source
-structuring/readability) are complete on `bin/paradroid_unpacked.regen2000proj`
-(project is the single source of truth). The next session should perform **Step 6 —
-Runnable decrunched build (packaging)** from `PLAN.md`. Do not re-run the unpacker or
-touch the packed/original reference files.
+structuring/readability plus refinements) are complete on
+`bin/paradroid_unpacked.regen2000proj` (project is the single source of truth). The
+next session should perform **Step 6 — Runnable decrunched build (packaging)** from
+`PLAN.md`. Do not re-run the unpacker or touch the packed/original reference files.
 
 ### Current live state at handoff
 
-- Headless R2000 MCP on port `3001` is running (PID 58060) with
-  `bin/paradroid_unpacked.regen2000proj` loaded. Helper client now saved permanently at
-  `tools/r2000_client.py`:
+- Headless R2000 MCP on port `3001` is running (PID 61191) with
+  `bin/paradroid_unpacked.regen2000proj` loaded and saved. Helper client is saved
+  permanently at `tools/r2000_client.py`:
   ```bash
   python3 tools/r2000_client.py --port 3001 call r2000_get_binary_info '{}'
   python3 tools/r2000_client.py --port 3001 call r2000_save_project '{}'
@@ -554,7 +564,7 @@ touch the packed/original reference files.
     /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
     >/tmp/opencode/r2000_server.log 2>&1 &
   ```
-- Build files exist: `build/paradroid.asm` (925,624 bytes, 12,920 lines),
+- Build files exist: `build/paradroid.asm` (925,237 bytes, 12,920 lines),
   external include binaries `paradroid_4c00_50ff.bin`, `paradroid_5400_68ff.bin`,
   `paradroid_7000_7fff.bin`, and `build/paradroid.prg` (43,779 bytes incl. load
   header, SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
@@ -581,14 +591,15 @@ touch the packed/original reference files.
   `$6FE9`, overlay routines in region 1, sound driver in region 3.
 - 1,454 symbols: 884 User + 570 Auto (only allowed `b_`/`j_`/`r_` Auto labels remain);
   0 Auto Subroutine / 0 analyzable Auto data labels.
-- 5,176 comments: 695 line, 4,481 side; stale pre-rename names cleaned.
+- 5,141 comments: 695 line, 4,446 side; stale pre-rename names cleaned.
 - Step 5 results: 170 `scope` annotations, 6 project enums with 87 `enum_usage`
   annotations, External Files at `$4C00-$50FF`, `$5400-$68FF`, `$7000-$7FFF`;
   0 stale pre-rename Auto tokens or synthetic artifact labels remain.
 - `tools/lint_project.py` encodes these invariants (hash/raw parity, regions,
-  external ranges, enum set, annotation counts, stale-token/artifact checks, build
-  payload/includes). Update its expected counts if future edits intentionally add
-  comments or annotations.
+  external ranges, enum set, minimum annotation/comment counts, project description,
+  stale-token/artifact checks, split-table midpoint guards at `$0D14`/`$F110`, build
+  payload/includes). Update its minimums if future edits intentionally remove
+  comments/annotations; the lint uses floors, not exact comment counts.
 
 ### Step 5 notes / cautions
 

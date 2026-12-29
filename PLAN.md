@@ -85,10 +85,10 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
 ### 4. New unpacked project — full analysis complete
 
 `bin/paradroid_unpacked.regen2000proj` (SHA-256
-`d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`):
+`5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`):
 
 - Origin `$0801`, size 43,777, C64, entropy 6.5228791; raw image matches golden.
-- Phase 1 block classification complete: 103 blocks, 0 `Undefined`; 3 relocated
+- Phase 1 block classification complete: 102 blocks, 0 `Undefined`; 3 relocated
   Address Regions (`kernal_overlay_src` `$8000–$9FFF`→`$E000–$FFFF`,
   `data_bank_C000` `$A000–$AFFF`→`$C000–$CFFF`, `sound_overlay_0500`
   `$B000–$B7FF`→`$0500–$07FF`).
@@ -99,8 +99,8 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
   tables, external pointers, and SMC operands named/commented; split-table comment
   artifacts fixed (`deck_map_ptr_lo/hi`, `screen_row_base_hi/lo`) and xrefs rebuilt.
 - Phase 4 audit complete: 1,454 symbols (884 User, 570 Auto all allowed
-  `b_`/`j_`/`r_` after Step 5 artifact-label cleanup), 5,176 comments (695 line,
-  4,481 side), **0 analyzable Auto labels remaining**, 0 Auto Subroutine labels.
+  `b_`/`j_`/`r_` after Step 5 artifact-label cleanup), 5,141 comments (695 line,
+  4,446 side), **0 analyzable Auto labels remaining**, 0 Auto Subroutine labels.
 - Step 4 baseline complete: `build/paradroid.asm` → `build/paradroid.prg` payload
   byte-identical to golden; `regenerator2000 --verify` passes 64tass + ca65.
 - Step 5 complete: 170/195 routines scoped (remaining 25 have external references to
@@ -204,7 +204,7 @@ Use `--export-html` for browseable disassembly and `--export-lbl` to feed VICE s
 ### Step 5 — Source structuring and readability (COMPLETE)
 
 Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
-`d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`):
+`5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`):
 
 - 170 of 195 documented routines wrapped in scopes (`scope` annotations → 64tass
   `.block/.bend`, ca65 `.proc/.endproc`). The other 25 are intentionally left unscoped
@@ -229,12 +229,18 @@ Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
 - Block stats after conversion: 102 blocks (Code 9, Byte 61, Screencode Text 22,
   Address 3, Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 3);
   symbol count after artifact cleanup: 1,454 (884 User + 570 Auto);
-  5,176 comments (695 line, 4,481 side) retained.
+  5,141 comments (695 line, 4,446 side) retained.
 - Build tooling added: `Makefile` + `tools/build.sh` (`make check` runs export,
   64tass assemble, golden payload compare, R2000 `--verify`, and lint);
   `tools/lint_project.py` checks hashes, embedded raw image, regions, external ranges,
   enums, annotation counts, stale names/artifacts, and build payload/includes.
-- `build/paradroid.asm` regenerated (12,920 lines, 925,624 bytes); assembled
+- Final refinement pass (before Step 6): populated the project settings description;
+  normalized 40 SoundEvent side comments (and cleared 21 duplicate STA comments),
+  replaced 38 stale `symbol/$hex` pairs with named labels where available, and pruned
+  21 tautological side comments. Added `README.md` (source map/conventions/quick
+  start), `.gitignore`, and split-table midpoint guards at `$0D14`/`$F110`; lint now
+  uses minimum annotation/comment thresholds rather than exact counts.
+- `build/paradroid.asm` regenerated (12,920 lines, 925,237 bytes); assembled
   `build/paradroid.prg` payload remains byte-identical to golden
   (`9fa5ba19...3bba43c`); `regenerator2000 --verify` passes 64tass + ca65.
 
@@ -273,6 +279,14 @@ Plan:
 - Confirm runnable D64 loads/plays in VICE from clean reset.
 - Update `AGENTS.md` and `PLAN.md` with final build paths/commands/status.
 - Keep reference files and original packed project intact.
+
+### Optional follow-up (non-blocking) — Characterize unknown data blobs
+
+Not required for the runnable unpacked build; can be done after Step 7 if desired.
+Use VICE coverage/watchpoints and targeted runtime inspection to identify the
+remaining unreferenced/unknown blobs: `gfx_0F0B`, `gfx_3EF4`, `overlay_data_e75d`,
+`data_C60D`, and `$CB0D-$CBFF`. Update their labels/comments/block types only if
+identified with confidence, keeping `make check` green.
 
 ## Acceptance checks / commands
 
@@ -323,3 +337,5 @@ Plan:
   required.
 - Confirm exact runnable packaging approach (two-file D64 loader preferred) after source
   roundtrip works.
+- Optional non-blocking follow-up documented above: characterize unknown data blobs
+  with VICE coverage/watchpoints after the runnable build is verified.

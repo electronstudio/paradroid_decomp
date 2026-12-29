@@ -6565,14 +6565,8 @@
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nInitialize UI/audio defaults: volume level 5, memory-monitor cursor state\n(row $0A, paused state $80, address pointer $0010), and clear cassette flag.\n\nInputs:  None\nOutputs: zp_volume_level = $05; zp_monitor_slot_index = $0A; zp_monitor_cursor_state = $80; zp_ptr_monitor_addr_lo = $10; zp_ptr_monitor_addr_hi = $00; cassette_motor_state = $00\nSide Effects: None (RAM/state initialization only)\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 280
     },
-    "@0101": {
-      "user_side_comment": "Store cursor row in zp_monitor_slot_index"
-    },
     "@0103": {
       "user_side_comment": "Cursor state $80: bit7 set (paused), field 0 (zp_monitor_cursor_state)"
-    },
-    "@0105": {
-      "user_side_comment": "Store cursor state in zp_monitor_cursor_state"
     },
     "@0107": {
       "user_side_comment": "Memory-monitor address pointer = $0010"
@@ -6588,9 +6582,6 @@
     },
     "@0114": {
       "user_side_comment": "Default volume level 5 for SID $D418 / VOLUME display"
-    },
-    "@0116": {
-      "user_side_comment": "Store default volume in zp_volume_level"
     },
     "@0119": {
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRead CIA1 joystick port 2 (PRA at $DC00) and decode axis directions and fire state into zero page.\n\nInputs:  None (reads CIA1 Data Port Register A at $DC00; writes $FF to PRA to drive the port lines high).\nOutputs: zp_joystick_y = vertical axis (-1 up, +1 down, 0 centered); zp_joystick_x = horizontal axis (-1 left, +1 right, 0 centered); zp_fire_state = fire bit ($10 released, $00 pressed); X = raw PRA reading; A = fire bit value.\nSide Effects: Writes CIA1 PRA ($DC00) = $FF; updates zero-page inputs zp_joystick_y, zp_joystick_x, zp_fire_state.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
@@ -7116,12 +7107,8 @@
       "user_line_comment": "Encoded screen string (row 2, col 2): \"CHEESE\" padded with spaces; $FF terminated."
     },
     "@03e8": {
-      "user_side_comment": "Store low byte of glyph-string pointer in zp_ptr_text_record_lo.",
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw a bit-7-terminated screen-code glyph string at the text cursor with wrapping:\ndraws a leading blank glyph ($30), measures the string width (wide glyphs $3A-$59\ntake two columns), then draws it through the shared draw_text_record loop on the\ncurrent line if it fits, or wraps to the next two-row line at column zp_text_left_margin.\n\nInputs:  X/Y = pointer to glyph string (stored in zp_ptr_text_record_lo/zp_ptr_text_record_hi); zp_text_row = text row;\n         zp_text_col = starting column; zp_text_left_margin = left margin column used on wrap.\nOutputs: zp_text_row/zp_text_col = updated text cursor; zp_text_record_index = string index; zp_ptr_text_record_lo/zp_ptr_text_record_hi =\n         string pointer; $4800 screen buffer updated.\nSide Effects: Draws leading blank plus glyphs via draw_screen_glyph; tail-enters\n              draw_text_record's glyph loop; clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 1068
-    },
-    "@03ea": {
-      "user_side_comment": "Store high byte of glyph-string pointer in zp_ptr_text_record_hi."
     },
     "@03ec": {
       "user_side_comment": "Start string scan at index 0."
@@ -7198,17 +7185,11 @@
     "@041c": {
       "user_side_comment": "Wrap: reset column to left margin zp_text_left_margin."
     },
-    "@041e": {
-      "user_side_comment": "Store wrapped column in zp_text_col."
-    },
     "@0420": {
       "user_side_comment": "Load current text row."
     },
     "@0422": {
       "user_side_comment": "Add 1 + carry from CPX (=2) for two-row line spacing."
-    },
-    "@0424": {
-      "user_side_comment": "Store next text row in zp_text_row."
     },
     "@0426": {
       "user_side_comment": "Stop if new row >= 24 (below last two-row text line)."
@@ -7220,20 +7201,13 @@
       "user_side_comment": "Tail-enter glyph draw loop on new line."
     },
     "@042d": {
-      "user_side_comment": "Store record pointer low byte in zp_ptr_text_record_lo.",
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw a screen-code text record: byte 0 is the row (abort if >= 24), byte 1 is the\nstarting column, followed by glyph bytes terminated by bit 7 set or a 128-byte limit.\nEach glyph is rendered with draw_screen_glyph, advancing the column cursor zp_text_col.\n\nInputs:  X/Y = record pointer (stored in zp_ptr_text_record_lo/zp_ptr_text_record_hi); record bytes [row][col][glyphs...]\nOutputs: zp_text_row/zp_text_col = updated text cursor; zp_text_record_index = record index; $4800 screen buffer updated.\nSide Effects: Calls draw_screen_glyph for each glyph; first glyph masks bit 7; clobbers A, X, Y, flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
-    },
-    "@042f": {
-      "user_side_comment": "Store record pointer high byte in zp_ptr_text_record_hi."
     },
     "@0431": {
       "user_side_comment": "Y = 0: read record row byte."
     },
     "@0433": {
       "user_side_comment": "Byte 0 of record = text row."
-    },
-    "@0435": {
-      "user_side_comment": "Store row in zp_text_row."
     },
     "@0437": {
       "user_side_comment": "Rows >= 24 are off-screen: abort."
@@ -7246,9 +7220,6 @@
     },
     "@043c": {
       "user_side_comment": "Byte 1 of record = starting column."
-    },
-    "@043e": {
-      "user_side_comment": "Store column in zp_text_col."
     },
     "@0440": {
       "user_side_comment": "Y = 2: index of first glyph byte."
@@ -7297,7 +7268,7 @@
     },
     "@045e": {
       "user_side_comment": "Y = row index; zp_text_col = column, zp_text_glyph_code = glyph code.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw one custom screen glyph at (zp_text_row row, zp_text_col column) using glyph code\nzp_text_glyph_code, writing the normal and bit-7 variant on two consecutive $4800 screen\nrows and handling double-width glyph codes $3A-$59 as a two-column cell.\n\nInputs:  zp_text_row = screen row (0..24), zp_text_col = column, zp_text_glyph_code = glyph code.\nOutputs: Screen RAM at $4800+row*$28 updated; zp_text_col incremented by 1 (or 2 for wide\n         codes $3A-$59); zp_ptr_copy_dst_lo/$B1 = computed row+column pointer.\nSide Effects: Writes two or four screen bytes; clobbers A, Y, zp_ptr_copy_dst_lo/zp_ptr_copy_dst_hi.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw one custom screen glyph at (zp_text_row row, zp_text_col column) using glyph code\nzp_text_glyph_code, writing the normal and bit-7 variant on two consecutive $4800 screen\nrows and handling double-width glyph codes $3A-$59 as a two-column cell.\n\nInputs:  zp_text_row = screen row (0..24), zp_text_col = column, zp_text_glyph_code = glyph code.\nOutputs: Screen RAM at $4800+row*$28 updated; zp_text_col incremented by 1 (or 2 for wide\n         codes $3A-$59); zp_ptr_copy_dst_lo/zp_ptr_copy_dst_hi = computed row+column pointer.\nSide Effects: Writes two or four screen bytes; clobbers A, Y, zp_ptr_copy_dst_lo/zp_ptr_copy_dst_hi.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 1177
     },
     "@0460": {
@@ -8690,10 +8661,8 @@
       "user_side_comment": "Refresh BCD timer/counter via $0A7D."
     },
     "@0a6a": {
+      "user_side_comment": "Queue SoundEvent.NEW_GAME_START ($06) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@0a6c": {
-      "user_side_comment": "Queue SoundEvent.NEW_GAME_START ($06)."
     },
     "@0a6e": {
       "user_side_comment": "Jump to new-game initialisation at $1289."
@@ -8705,6 +8674,7 @@
       "user_side_comment": "Finish transition, queue SoundEvent.TEXT_STREAM_A ($0B), call $3816."
     },
     "@0a81": {
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@0a88": {
@@ -8748,10 +8718,10 @@
       "user_side_comment": "Call scene init routines $3E86, $3C77, $1700."
     },
     "@0aee": {
-      "user_side_comment": "Read cell X from (zp_ptr_data_lo): subtract $13, scale by 8 -> zp_viewport_x_lo/$2E."
+      "user_side_comment": "Read cell X from (zp_ptr_data_lo): subtract $13, scale by 8 -> zp_viewport_x_lo/zp_viewport_x_hi."
     },
     "@0b01": {
-      "user_side_comment": "Read cell Y: subtract $08, scale by 8 -> zp_viewport_y_lo/$30."
+      "user_side_comment": "Read cell Y: subtract $08, scale by 8 -> zp_viewport_y_lo/zp_viewport_y_hi."
     },
     "@0b25": {
       "user_side_comment": "Set animation counter zp_scratch_78=$60; mode $2F; setup via $27E5."
@@ -8760,6 +8730,7 @@
       "enum_usage": "VicLayout"
     },
     "@0b31": {
+      "user_side_comment": "Queue SoundEvent.DECK_SETUP ($07) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@0b35": {
@@ -8796,7 +8767,7 @@
       "user_side_comment": "If zp_scratch_78 nonzero call $174B; else set zp_robot_slot_count=1."
     },
     "@0b94": {
-      "user_side_comment": "Copy robot params $6954-$6957 -> zp_vel_friction_pos/$35/$37/$38."
+      "user_side_comment": "Copy robot params $6954-$6957 -> zp_vel_friction_pos/zp_vel_accel_pos/zp_vel_friction_neg/zp_vel_accel_neg."
     },
     "@0b97": {
       "user_side_comment": "Load initial positive-velocity friction delta into zp_vel_friction_pos"
@@ -8932,11 +8903,11 @@
       "user_side_comment": "Set outer animation counter zp_scratch_78 = 6 (sprites 6..0 receive debris copies)."
     },
     "@0c68": {
-      "user_side_comment": "Queue SoundEvent.DEBRIS_ANIMATION ($13).",
+      "user_side_comment": "Queue SoundEvent.DEBRIS_ANIMATION ($13) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@0c6c": {
-      "user_side_comment": "Pointer zp_ptr_data_lo/$1B = sprite-7 config record obj_params_6A39.",
+      "user_side_comment": "Pointer zp_ptr_data_lo/zp_ptr_data_hi = sprite-7 config record obj_params_6A39.",
       "immediate_format": {
         "LowByte": 27193
       }
@@ -9011,7 +8982,7 @@
       "enum_usage": "VicLayout"
     },
     "@0ce4": {
-      "user_side_comment": "Set status/event byte zp_sound_trigger_slot1 = $16.",
+      "user_side_comment": "Queue SoundEvent.CONFIRM_EXIT ($16) in slot 1.",
       "enum_usage": "SoundEvent"
     },
     "@0ce8": {
@@ -9031,7 +9002,7 @@
       "user_side_comment": "Game-over console loop: sample joystick, then animate glyph records."
     },
     "@0cf5": {
-      "user_side_comment": "Pointer zp_ptr_data_lo/$1B = pattern_defs_6C28 for glyph animation.",
+      "user_side_comment": "Pointer zp_ptr_data_lo/zp_ptr_data_hi = pattern_defs_6C28 for glyph animation.",
       "immediate_format": {
         "LowByte": 27688
       }
@@ -9208,7 +9179,7 @@
       "user_side_comment": "Redraw ID digits for type 0 (001) into sprite pattern block 7"
     },
     "@0dab": {
-      "user_side_comment": "Queue SoundEvent.ROBOT_DESTROYED ($12).",
+      "user_side_comment": "Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@0daf": {
@@ -9252,14 +9223,14 @@
     },
     "@0de7": {
       "user_side_comment": "Clear 256-byte deck table $0400-$04FF to zero (writes offset 0 then $FF..1).",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nBuild the 16x16 deck/object placement table at $0400-$04FF for the current deck\nlevel: increment and clamp zp_deck_level, clear $0400-$04FF, then fill each 16-byte row\nwith pseudo-random cell values from SID oscillator-3 output ($D41B) using\n deck_tile_bias_table and deck_param_f170; count cells in zp_robot_count and force $041D=$17.\n\nInputs:  zp_deck_level = deck/level index (incremented and clamped to maximum 8);\n         deck_tile_bias_table (16 bytes), deck_param_f170 (16 bytes).\nOutputs: $0400-$04FF = generated 16x16 cell table (row X at $0400+X*$10, columns 1..12);\n         $041D = $17; zp_deck_level updated; zp_robot_count = cell counter starting at 1;\n         zp_ptr_work_lo/$1D ends at $03F0.\nSide Effects: Uses SID voice-3 oscillator output $D41B as noise source; clears and fills\n         page $04; clobbers A, X, Y, flags and zero-page scratch.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nBuild the 16x16 deck/object placement table at $0400-$04FF for the current deck\nlevel: increment and clamp zp_deck_level, clear $0400-$04FF, then fill each 16-byte row\nwith pseudo-random cell values from SID oscillator-3 output ($D41B) using\n deck_tile_bias_table and deck_param_f170; count cells in zp_robot_count and force $041D=$17.\n\nInputs:  zp_deck_level = deck/level index (incremented and clamped to maximum 8);\n         deck_tile_bias_table (16 bytes), deck_param_f170 (16 bytes).\nOutputs: $0400-$04FF = generated 16x16 cell table (row X at $0400+X*$10, columns 1..12);\n         $041D = $17; zp_deck_level updated; zp_robot_count = cell counter starting at 1;\n         zp_ptr_work_lo/zp_ptr_work_hi ends at $03F0.\nSide Effects: Uses SID voice-3 oscillator output $D41B as noise source; clears and fills\n         page $04; clobbers A, X, Y, flags and zero-page scratch.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 3682
     },
     "@0df0": {
       "user_side_comment": "Advance deck/level index zp_deck_level and clamp it to maximum 8."
     },
     "@0dfa": {
-      "user_side_comment": "Initialize row write pointer zp_ptr_work_lo/$1D = $04F0 (last 16-byte row).",
+      "user_side_comment": "Initialize row write pointer zp_ptr_work_lo/zp_ptr_work_hi = $04F0 (last 16-byte row).",
       "immediate_format": {
         "LowByte": 1264
       }
@@ -9503,10 +9474,8 @@
       "user_side_comment": "Award another 250 points"
     },
     "@0fe8": {
+      "user_side_comment": "Queue SoundEvent.DECK_CLEARED ($17) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@0fea": {
-      "user_side_comment": "Queue SoundEvent.DECK_CLEARED ($17)."
     },
     "@0fee": {
       "user_side_comment": "If zp_robot_count == 0, raise completion flag zp_completion_flag"
@@ -9716,9 +9685,6 @@
     "@1086": {
       "user_side_comment": "Pick bright sprite color from color_tbl_6D51"
     },
-    "@1089": {
-      "user_side_comment": "Store sprite color in zp_sprite_color"
-    },
     "@108b": {
       "user_side_comment": "Load current sprite frame/pointer byte"
     },
@@ -9805,7 +9771,7 @@
     },
     "@10c9": {
       "user_side_comment": "Advance entity 16-bit position by signed velocities",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPer-frame update handler for a type $00-$1F robot entity slot: advance its\n16-bit position, manage its VIC-II sprite from view bounds and map\nline-of-sight, refresh position/visibility, occasionally select a new\nvelocity from a matching deck object, then apply tile effects and regenerate\nenergy.\n\nInputs:  X = entity slot index (zp_scratch_10 also holds the same slot index);\n         robot_slot_type,x = robot type ($00-$1F); robot_slot_sprite_index,x = assigned sprite slot\n         (0 = none); per-slot position/velocity/freeze fields\n         robot_slot_vel_x-$03F0,x; viewport bounds zp_viewport_x_lo-$30 and map center\n         zp_ptr_tilemap_center_lo/$4D; deck index zp_deck_index; robot_stat_ea40 speed table.\nOutputs: robot_slot_pos_x_lo-$03E0,x and zp_entity_x_lo-$44 = updated 16-bit position;\n         robot_slot_sprite_index,x = assigned sprite slot or 0; sprite_slot_marker,y = robot type marker\n         or 0; robot_slot_energy,x = 0 if deactivated (no free sprite);\n         robot_slot_vel_x,x/robot_slot_vel_y,x = new velocities; robot_slot_freeze_timer,x = freeze timer;\n         robot_slot_energy,x = regenerated energy; VIC-II sprite state/$020D shadow\n         and robot ID pattern workspace updated.\nSide Effects: Writes VIC-II sprite registers $D000-$D01D/$D027+Y and $020D\n         table via write_sprite_state; writes robot ID pattern RAM via\n         draw_robot_id_digits; reads SID $D41B for velocity randomization;\n         may invoke robot_blocked_behavior_handler on a clear map line;\n         updates deck-cell flag/robot count on deactivation; modifies tile\n         map/flash state via apply_robot_tile_effect; clobbers A/X/Y/flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPer-frame update handler for a type $00-$1F robot entity slot: advance its\n16-bit position, manage its VIC-II sprite from view bounds and map\nline-of-sight, refresh position/visibility, occasionally select a new\nvelocity from a matching deck object, then apply tile effects and regenerate\nenergy.\n\nInputs:  X = entity slot index (zp_scratch_10 also holds the same slot index);\n         robot_slot_type,x = robot type ($00-$1F); robot_slot_sprite_index,x = assigned sprite slot\n         (0 = none); per-slot position/velocity/freeze fields\n         robot_slot_vel_x-$03F0,x; viewport bounds zp_viewport_x_lo-$30 and map center\n         zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi; deck index zp_deck_index; robot_stat_ea40 speed table.\nOutputs: robot_slot_pos_x_lo-$03E0,x and zp_entity_x_lo-$44 = updated 16-bit position;\n         robot_slot_sprite_index,x = assigned sprite slot or 0; sprite_slot_marker,y = robot type marker\n         or 0; robot_slot_energy,x = 0 if deactivated (no free sprite);\n         robot_slot_vel_x,x/robot_slot_vel_y,x = new velocities; robot_slot_freeze_timer,x = freeze timer;\n         robot_slot_energy,x = regenerated energy; VIC-II sprite state/$020D shadow\n         and robot ID pattern workspace updated.\nSide Effects: Writes VIC-II sprite registers $D000-$D01D/$D027+Y and $020D\n         table via write_sprite_state; writes robot ID pattern RAM via\n         draw_robot_id_digits; reads SID $D41B for velocity randomization;\n         may invoke robot_blocked_behavior_handler on a clear map line;\n         updates deck-cell flag/robot count on deactivation; modifies tile\n         map/flash state via apply_robot_tile_effect; clobbers A/X/Y/flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 4485
     },
     "@10cc": {
@@ -10089,7 +10055,7 @@
       "user_side_comment": "Same contact as previous frame: return without repeating effect"
     },
     "@127a": {
-      "user_side_comment": "Queue SoundEvent.MELEE_ROBOT ($1A).",
+      "user_side_comment": "Queue SoundEvent.MELEE_ROBOT ($1A) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@127e": {
@@ -10165,7 +10131,7 @@
       "user_side_comment": "Deactivate collided object slot and release its sprite"
     },
     "@1314": {
-      "user_side_comment": "Queue SoundEvent.MELEE_DEBRIS ($19).",
+      "user_side_comment": "Queue SoundEvent.MELEE_DEBRIS ($19) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@1319": {
@@ -10178,10 +10144,8 @@
       "user_side_comment": "Store clamped player energy and latch event $19"
     },
     "@1326": {
+      "user_side_comment": "Queue SoundEvent.MELEE_DEBRIS ($19) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@1328": {
-      "user_side_comment": "Store SoundEvent.MELEE_DEBRIS in slot 0."
     },
     "@132b": {
       "user_side_comment": "Resolve robot slot matching sprite zp_sprite_index into zp_loop_counter",
@@ -10448,7 +10412,7 @@
       "user_side_comment": "store surviving energy"
     },
     "@1433": {
-      "user_side_comment": "latch hit event/sound $11",
+      "user_side_comment": "Queue SoundEvent.ROBOT_HIT ($11) in slot 1.",
       "enum_usage": "SoundEvent"
     },
     "@1438": {
@@ -10480,7 +10444,7 @@
       "user_side_comment": "store pending score delta"
     },
     "@1457": {
-      "user_side_comment": "latch destruction event/sound $12",
+      "user_side_comment": "Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 1.",
       "enum_usage": "SoundEvent"
     },
     "@145b": {
@@ -10559,7 +10523,7 @@
     },
     "@14ac": {
       "user_side_comment": "fetch direction-mask byte 2 from matched deck-object record",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nBuilds up to three candidate velocity pairs from the 8-bit direction mask at offset 2 of the matched deck-object record and the robot's speed stat, then pseudo-randomly selects one via SID noise and writes it to robot slot X's velocity fields; a zero pair latches an 8-frame freeze timer.\n\nInputs:  X = robot slot index (via zp_scratch_10); zp_ptr_data_lo/$1B = matched 3-byte deck-object record pointer; zp_speed_comp_neg/$6E/zp_speed_comp_pos = -stat/0/+stat speed components\nOutputs: robot_slot_vel_x,x = X velocity; robot_slot_vel_y,x = Y velocity; robot_slot_freeze_timer,x = 8 if both velocity components are zero; zp_vel_candidate_x/zp_vel_candidate_y = candidate scratch arrays\nSide Effects: Reads SID oscillator 3 ($D41B) noise for candidate choice; clobbers A, X, Y, zp_scratch_0F\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nBuilds up to three candidate velocity pairs from the 8-bit direction mask at offset 2 of the matched deck-object record and the robot's speed stat, then pseudo-randomly selects one via SID noise and writes it to robot slot X's velocity fields; a zero pair latches an 8-frame freeze timer.\n\nInputs:  X = robot slot index (via zp_scratch_10); zp_ptr_data_lo/zp_ptr_data_hi = matched 3-byte deck-object record pointer; zp_speed_comp_neg/$6E/zp_speed_comp_pos = -stat/0/+stat speed components\nOutputs: robot_slot_vel_x,x = X velocity; robot_slot_vel_y,x = Y velocity; robot_slot_freeze_timer,x = 8 if both velocity components are zero; zp_vel_candidate_x/zp_vel_candidate_y = candidate scratch arrays\nSide Effects: Reads SID oscillator 3 ($D41B) noise for candidate choice; clobbers A, X, Y, zp_scratch_0F\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 5386
     },
     "@14ae": {
@@ -10949,23 +10913,20 @@
       "user_side_comment": "Paint marker color at active column"
     },
     "@15ea": {
-      "user_side_comment": "Queue SoundEvent.PANEL_CURSOR_HIT ($0A).",
+      "user_side_comment": "Queue SoundEvent.PANEL_CURSOR_HIT ($0A) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@15ec": {
-      "user_side_comment": "Store SoundEvent.PANEL_CURSOR_HIT in slot 0."
     },
     "@15ee": {
       "user_side_comment": "Return"
     },
     "@15ef": {
       "user_side_comment": "Y = active column index; fall through to restore_bg_tile",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nLoads the active column index zp_active_column into Y and falls through into restore_bg_tile ($1DF2), which paints the background tile at that column on the current screen and color rows.\n\nInputs:  zp_active_column = column index; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_active_cell_code = background screen code\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8\nSide Effects: Writes screen and color RAM via pointers; falls through to $1DF2 which returns via RTS\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nLoads the active column index zp_active_column into Y and falls through into restore_bg_tile ($1DF2), which paints the background tile at that column on the current screen and color rows.\n\nInputs:  zp_active_column = column index; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_active_cell_code = background screen code\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8\nSide Effects: Writes screen and color RAM via pointers; falls through to $1DF2 which returns via RTS\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 5616
     },
     "@15f1": {
       "user_side_comment": "background screen code",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPaints the background tile at column Y on the current screen row: stores zp_active_cell_code into (zp_ptr_work_lo),Y and $F8 into the color cell (zp_ptr_color_row_lo),Y; also entered by fall-through from restore_bg_tile_active_col ($1DF0) after it loads Y from zp_active_column.\n\nInputs:  Y = column offset; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_active_cell_code = background screen code\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8\nSide Effects: Writes screen and color RAM via pointers\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPaints the background tile at column Y on the current screen row: stores zp_active_cell_code into (zp_ptr_work_lo),Y and $F8 into the color cell (zp_ptr_color_row_lo),Y; also entered by fall-through from restore_bg_tile_active_col ($1DF0) after it loads Y from zp_active_column.\n\nInputs:  Y = column offset; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_active_cell_code = background screen code\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8\nSide Effects: Writes screen and color RAM via pointers\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 5625
     },
     "@15f3": {
@@ -10979,7 +10940,7 @@
     },
     "@15fa": {
       "user_side_comment": "Y = active column index",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPaints the active/highlight tile at the active column zp_active_column on the current screen row: stores zp_anim_tile_code into (zp_ptr_work_lo),Y and zp_active_color into the color cell (zp_ptr_color_row_lo),Y.\n\nInputs:  zp_active_column = column offset; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_anim_tile_code = tile screen code; zp_active_color = tile color\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_anim_tile_code; color cell (zp_ptr_color_row_lo),Y = zp_active_color; Y = zp_active_column on exit\nSide Effects: Writes screen and color RAM via pointers\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPaints the active/highlight tile at the active column zp_active_column on the current screen row: stores zp_anim_tile_code into (zp_ptr_work_lo),Y and zp_active_color into the color cell (zp_ptr_color_row_lo),Y.\n\nInputs:  zp_active_column = column offset; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_anim_tile_code = tile screen code; zp_active_color = tile color\nOutputs: Screen cell (zp_ptr_work_lo),Y = zp_anim_tile_code; color cell (zp_ptr_color_row_lo),Y = zp_active_color; Y = zp_active_column on exit\nSide Effects: Writes screen and color RAM via pointers\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 5636
     },
     "@15fc": {
@@ -11944,11 +11905,8 @@
       "user_side_comment": "Nonzero: return"
     },
     "@1903": {
-      "user_side_comment": "Timeout event/sound code $1B",
+      "user_side_comment": "Queue SoundEvent.TIMEOUT ($1B) in slot 1.",
       "enum_usage": "SoundEvent"
-    },
-    "@1905": {
-      "user_side_comment": "Queue timeout event in zp_sound_trigger_slot1"
     },
     "@1907": {
       "user_side_comment": "Shared return (odd frame, zero timer, or nonzero timer)"
@@ -12303,11 +12261,8 @@
       "user_side_comment": "Draw result text record"
     },
     "@19f3": {
-      "user_side_comment": "Event/sound code $0C",
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_B ($0C) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@19f5": {
-      "user_side_comment": "Store zp_sound_trigger = $0C"
     },
     "@19f7": {
       "user_side_comment": "Animate transfer result and deactivate target slot"
@@ -12367,11 +12322,8 @@
       "user_side_comment": "Draw result text record"
     },
     "@1a23": {
-      "user_side_comment": "Event/sound code $0B",
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@1a25": {
-      "user_side_comment": "Store zp_sound_trigger = $0B"
     },
     "@1a27": {
       "user_side_comment": "Animate transfer result and deactivate target slot"
@@ -12398,11 +12350,8 @@
       "user_side_comment": "Draw result text record"
     },
     "@1a35": {
-      "user_side_comment": "Event/sound code $0D",
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_C ($0D) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@1a37": {
-      "user_side_comment": "Store zp_sound_trigger = $0D"
     },
     "@1a39": {
       "user_side_comment": "Animate transfer result and deactivate target slot"
@@ -12595,21 +12544,15 @@
       "user_side_comment": "Retry entry: clear text-record pointer tables $4400/$4500"
     },
     "@1abe": {
-      "user_side_comment": "Queue SoundEvent.TRANSFER_RETRY ($09).",
+      "user_side_comment": "Queue SoundEvent.TRANSFER_RETRY ($09) in slot 1.",
       "enum_usage": "SoundEvent"
-    },
-    "@1ac0": {
-      "user_side_comment": "Store SoundEvent.TRANSFER_RETRY in slot 1."
     },
     "@1ac2": {
       "user_side_comment": "Initialize overlay title-screen backdrop at $E010"
     },
     "@1ac5": {
-      "user_side_comment": "Queue SoundEvent.TIMEOUT ($1B).",
+      "user_side_comment": "Queue SoundEvent.TIMEOUT ($1B) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@1ac7": {
-      "user_side_comment": "Store SoundEvent.TIMEOUT in slot 0."
     },
     "@1ac9": {
       "user_side_comment": "Run Influence robot-transfer duel until completion"
@@ -12639,11 +12582,8 @@
       "user_side_comment": "Draw no-match message record screen_str_69A4"
     },
     "@1ad9": {
-      "user_side_comment": "Queue SoundEvent.TRANSFER_NO_MATCH ($0E).",
+      "user_side_comment": "Queue SoundEvent.TRANSFER_NO_MATCH ($0E) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@1adb": {
-      "user_side_comment": "Store SoundEvent.TRANSFER_NO_MATCH in slot 0."
     },
     "@1add": {
       "user_side_comment": "64-frame no-match animation count"
@@ -12674,12 +12614,6 @@
       "immediate_format": {
         "HighByte": 27756
       }
-    },
-    "@1aee": {
-      "user_side_comment": "Store pattern_defs_6C6C low byte in zp_ptr_data_lo"
-    },
-    "@1af0": {
-      "user_side_comment": "Store pattern_defs_6C6C high byte in zp_ptr_data_hi"
     },
     "@1af2": {
       "user_side_comment": "Animate two charset pattern records"
@@ -12771,7 +12705,7 @@
       "user_side_comment": "Trigger state: save current background color shadow in zp_flash_saved_bg_color"
     },
     "@1b39": {
-      "user_side_comment": "Queue flash attack sound $84",
+      "user_side_comment": "Queue SoundEvent.FLASH_ATTACK_LOCKED ($84) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@1b3d": {
@@ -12853,7 +12787,7 @@
       "user_side_comment": "Award robot-class score delta from delta_tbl_6DEC"
     },
     "@1bf8": {
-      "user_side_comment": "Queue score/destruction sound $12",
+      "user_side_comment": "Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@1bfc": {
@@ -12973,7 +12907,7 @@
       "user_side_comment": "Advance column and loop while Y < width"
     },
     "@1cad": {
-      "user_side_comment": "If start (zp_ptr_tilemap_center_lo/$4D) equals target (zp_ptr_tmp_lo/$13), return clear",
+      "user_side_comment": "If start (zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi) equals target (zp_ptr_tmp_lo/zp_ptr_tmp_hi), return clear",
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nWalk a fixed-point line from the current tile-map pointer zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi toward\ntarget tile zp_ptr_tmp_lo/zp_ptr_tmp_hi and return carry set when any probed tile has bit 7\nset (blocked).\n\nInputs:  zp_ptr_tmp_lo/zp_ptr_tmp_hi = target tile-map column/row pointer;\n         zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi = starting tile-map pointer (current viewport center).\nOutputs: Carry = 1 if a blocked tile (bit 7 set) is probed before the target is\n         reached; Carry = 0 if the line is clear or start == target;\n         zp_ptr_aux_lo/zp_ptr_aux_hi = final tile-map probe pointer;\n         zp_map_step_col_lo/zp_map_step_col_hi, zp_map_step_row_lo/zp_map_step_row_hi = normalized 8.8 fixed-point steps;\n         zp_ptr_work_lo/zp_ptr_work_hi = fractional accumulators.\nSide Effects: None outside zero-page scratch; clobbers A, X, Y and flags; calls\n         init_map_line_stepper and step_map_line_probe.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 7563
     },
@@ -13342,7 +13276,7 @@
     },
     "@1e79": {
       "user_side_comment": "Save VIC-II sprite and display state before entering deck-map lift view.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRun the deck lift/deck-map selection loop: save the VIC-II sprite state, reset\nand initialise the fixed deck-map console view, find and highlight the current\nlift entry, draw the lift status text, then poll the joystick while the fire\nbutton is released so vertical input can move the lift along its current shaft.\nWhen fire is pressed, recompute the 16-bit viewport X/Y origins from the\nselected lift entry, wait for fire release, restore the VIC state and enter\nMOBILE mode on the selected deck.\n\nInputs:  zp_viewport_tile_col/zp_viewport_tile_row = viewport tile column/row; zp_deck_index = current deck;\n         zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 = 16-bit viewport X/Y origins (low 5 bits\n         preserved); joystick port 2 via CIA1 PRA ($DC00).\nOutputs: zp_lift_entry = selected lift entry (1..31); zp_lift_shaft_group = shaft group;\n         zp_deck_index = selected deck; zp_deck_at_entry = deck at entry; zp_console_page_index = 1;\n         zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 = viewport origins from selected entry;\n         zp_player_mode = $80 (MOBILE mode); VIC-II sprite/display state restored.\nSide Effects: Queues sound/event $16 in zp_sound_trigger_slot1; patches SMC IRQ operands\n         smc_irq_stage1_d016_operand = $C0 (stage-1 $D016 base) and smc_irq_stage2_d018_operand = $21 (stage-2 $D018\n         layout); calls save_vic_sprite_state, init_fixed_deck_map_view,\n         find_lift_entry_and_highlight, draw_text_record, wait_for_fire_release,\n         advance_lift_entry_in_shaft, enter_mobile_mode and\n         restore_vic_sprite_state; updates screen/color RAM and map tiles;\n         clobbers A, X, Y, flags and zero-page scratch.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRun the deck lift/deck-map selection loop: save the VIC-II sprite state, reset\nand initialise the fixed deck-map console view, find and highlight the current\nlift entry, draw the lift status text, then poll the joystick while the fire\nbutton is released so vertical input can move the lift along its current shaft.\nWhen fire is pressed, recompute the 16-bit viewport X/Y origins from the\nselected lift entry, wait for fire release, restore the VIC state and enter\nMOBILE mode on the selected deck.\n\nInputs:  zp_viewport_tile_col/zp_viewport_tile_row = viewport tile column/row; zp_deck_index = current deck;\n         zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi = 16-bit viewport X/Y origins (low 5 bits\n         preserved); joystick port 2 via CIA1 PRA ($DC00).\nOutputs: zp_lift_entry = selected lift entry (1..31); zp_lift_shaft_group = shaft group;\n         zp_deck_index = selected deck; zp_deck_at_entry = deck at entry; zp_console_page_index = 1;\n         zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi = viewport origins from selected entry;\n         zp_player_mode = $80 (MOBILE mode); VIC-II sprite/display state restored.\nSide Effects: Queues sound/event $16 in zp_sound_trigger_slot1; patches SMC IRQ operands\n         smc_irq_stage1_d016_operand = $C0 (stage-1 $D016 base) and smc_irq_stage2_d018_operand = $21 (stage-2 $D018\n         layout); calls save_vic_sprite_state, init_fixed_deck_map_view,\n         find_lift_entry_and_highlight, draw_text_record, wait_for_fire_release,\n         advance_lift_entry_in_shaft, enter_mobile_mode and\n         restore_vic_sprite_state; updates screen/color RAM and map tiles;\n         clobbers A, X, Y, flags and zero-page scratch.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 7939
     },
     "@1e7c": {
@@ -13394,7 +13328,7 @@
       "user_side_comment": "Fire still released? Repeat lift movement loop; exit when fire is pressed ($00)."
     },
     "@1ea8": {
-      "user_side_comment": "Recompute 16-bit viewport Y origin zp_viewport_y_lo/$30 from selected entry row coordinate."
+      "user_side_comment": "Recompute 16-bit viewport Y origin zp_viewport_y_lo/zp_viewport_y_hi from selected entry row coordinate."
     },
     "@1eae": {
       "user_side_comment": "Load lift entry row coordinate (tiles, 4-tile aligned)."
@@ -13412,10 +13346,10 @@
       "user_side_comment": "Merge scaled row coordinate with preserved low bits."
     },
     "@1ec8": {
-      "user_side_comment": "Store updated 16-bit viewport Y origin zp_viewport_y_lo/$30."
+      "user_side_comment": "Store updated 16-bit viewport Y origin zp_viewport_y_lo/zp_viewport_y_hi."
     },
     "@1ecc": {
-      "user_side_comment": "Recompute 16-bit viewport X origin zp_viewport_x_lo/$2E from selected entry column coordinate."
+      "user_side_comment": "Recompute 16-bit viewport X origin zp_viewport_x_lo/zp_viewport_x_hi from selected entry column coordinate."
     },
     "@1ed2": {
       "user_side_comment": "Load lift entry column coordinate (tiles, 4-tile aligned)."
@@ -13433,7 +13367,7 @@
       "user_side_comment": "Merge scaled column coordinate with preserved low bits."
     },
     "@1eec": {
-      "user_side_comment": "Store updated 16-bit viewport X origin zp_viewport_x_lo/$2E."
+      "user_side_comment": "Store updated 16-bit viewport X origin zp_viewport_x_lo/zp_viewport_x_hi."
     },
     "@1ef0": {
       "user_side_comment": "Wait for fire button release after lift selection."
@@ -13484,7 +13418,7 @@
       "user_side_comment": "Temporarily hold destination deck in zp_scratch_0F"
     },
     "@1f18": {
-      "user_side_comment": "Queue SoundEvent.DECK_CHANGE ($10) while remapping old deck.",
+      "user_side_comment": "Queue SoundEvent.DECK_CHANGE ($10) in slot 1.",
       "enum_usage": "SoundEvent"
     },
     "@1f1c": {
@@ -14994,9 +14928,6 @@
     "@23cd": {
       "user_side_comment": "Initialize scan pointer zp_ptr_data_lo/zp_ptr_data_hi = $C001."
     },
-    "@23cf": {
-      "user_side_comment": "Store scan pointer high byte in zp_ptr_data_hi."
-    },
     "@23d1": {
       "user_side_comment": "X = record counter starting at 0."
     },
@@ -15011,9 +14942,6 @@
     },
     "@23d9": {
       "user_side_comment": "Not record start: advance scan pointer low byte."
-    },
-    "@23de": {
-      "user_side_comment": "Store incremented low byte in zp_ptr_data_lo."
     },
     "@23e0": {
       "user_side_comment": "No carry: skip high-byte increment and keep scanning."
@@ -15146,9 +15074,6 @@
         "HighByte": 27529
       }
     },
-    "@243f": {
-      "user_side_comment": "Store record scan pointer in zp_ptr_data_lo/$1B."
-    },
     "@2443": {
       "user_side_comment": "Apply current 11-byte sprite state record to VIC-II."
     },
@@ -15218,7 +15143,7 @@
       "user_side_comment": "Write unhighlighted sprite state back."
     },
     "@2482": {
-      "user_side_comment": "Queue selection-move sound trigger $15 on slot 0.",
+      "user_side_comment": "Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@2486": {
@@ -15283,7 +15208,7 @@
       "user_side_comment": "Store committed state 0-3."
     },
     "@24b5": {
-      "user_side_comment": "Queue confirm/exit sound trigger $16 on slot 0.",
+      "user_side_comment": "Queue SoundEvent.CONFIRM_EXIT ($16) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@24b9": {
@@ -15302,11 +15227,8 @@
       "user_side_comment": "Store updated console state back to zp_console_state."
     },
     "@24c0": {
-      "user_side_comment": "Select sound trigger command $16.",
+      "user_side_comment": "Queue SoundEvent.CONFIRM_EXIT ($16) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@24c2": {
-      "user_side_comment": "Queue command in sound trigger slot 0 (zp_sound_trigger)."
     },
     "@24c4": {
       "user_side_comment": "Return to caller."
@@ -15380,7 +15302,7 @@
       "user_side_comment": "No vertical input: keep current selection."
     },
     "@24f3": {
-      "user_side_comment": "Queue sound trigger $15 on selection change.",
+      "user_side_comment": "Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@24f9": {
@@ -15411,7 +15333,7 @@
       "user_side_comment": "Set console page zp_console_page_index = 2."
     },
     "@252e": {
-      "user_side_comment": "Queue sound trigger $15 for page change.",
+      "user_side_comment": "Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@2533": {
@@ -15456,7 +15378,7 @@
       "user_side_comment": "No horizontal input: return via shared RTS $2D33"
     },
     "@254a": {
-      "user_side_comment": "Queue page-change sound trigger $15",
+      "user_side_comment": "Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@254e": {
@@ -15498,15 +15420,9 @@
     "@256f": {
       "user_side_comment": "Input detected: reset console page zp_console_page_index to 0."
     },
-    "@2571": {
-      "user_side_comment": "Store page 0 in zp_console_page_index."
-    },
     "@2573": {
-      "user_side_comment": "Select sound trigger command $15.",
+      "user_side_comment": "Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@2575": {
-      "user_side_comment": "Queue command in sound trigger slot 0 (zp_sound_trigger)."
     },
     "@2577": {
       "user_side_comment": "Return to caller."
@@ -15884,11 +15800,8 @@
       "user_side_comment": "Debit 5 points via subtract_score_points."
     },
     "@26aa": {
-      "user_side_comment": "Queue recharge sound trigger $14.",
+      "user_side_comment": "Queue SoundEvent.RECHARGE ($14) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@26ac": {
-      "user_side_comment": "Store sound trigger in zp_sound_trigger."
     },
     "@26ae": {
       "user_side_comment": "Reset tile safety timer zp_console_state to 5."
@@ -16397,9 +16310,6 @@
     "@28cb": {
       "user_side_comment": "Fetch next RLE token byte from map stream (zp_ptr_data_lo)."
     },
-    "@28cf": {
-      "user_side_comment": "Store raw tile byte in zp_scratch_56."
-    },
     "@28d1": {
       "user_side_comment": "Bit 7 clear -> single-tile run: zp_scratch_57 = 1, advance stream by 1."
     },
@@ -16727,7 +16637,7 @@
       }
     },
     "@2a1d": {
-      "user_side_comment": "Compute 16-bit X delta: entity X zp_entity_x_lo/$42 - reference X zp_viewport_x_lo/$2E.",
+      "user_side_comment": "Compute 16-bit X delta: entity X zp_entity_x_lo/zp_entity_x_hi - reference X zp_viewport_x_lo/zp_viewport_x_hi.",
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nTest whether an entity 16-bit pixel position lies inside the view window around\nthe reference coordinates and store biased relative X/Y for placement.\n\nInputs:  zp_entity_x_lo/zp_entity_x_hi = entity X low/high; zp_entity_y_lo/zp_entity_y_hi = entity Y low/high;\n         zp_viewport_x_lo/zp_viewport_x_hi = reference X low/high; zp_viewport_y_lo/zp_viewport_y_hi = reference Y low/high.\nOutputs: zp_rel_x_lo/zp_rel_x_hi = (entity X - reference X) + $10; zp_rel_y_lo/zp_rel_y_hi =\n         (entity Y - reference Y) + $20; carry set when X delta is in\n         [-64..383] and Y delta is in [-24..191], clear otherwise.\nSide Effects: None beyond RAM offsets/flags; A is modified, X/Y preserved.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 10876
     },
@@ -16741,7 +16651,7 @@
       "user_side_comment": "Store X delta high byte."
     },
     "@2a2a": {
-      "user_side_comment": "Add +$10 X bias to 16-bit delta -> zp_rel_x_lo/$3E."
+      "user_side_comment": "Add +$10 X bias to 16-bit delta -> zp_rel_x_lo/zp_rel_x_hi."
     },
     "@2a2d": {
       "user_side_comment": "Store biased relative X low byte."
@@ -16768,7 +16678,7 @@
       "user_side_comment": "X high byte $FF: require low >= $C0 (-64..-1) to accept."
     },
     "@2a4b": {
-      "user_side_comment": "X axis accepted; compute Y delta: entity Y zp_entity_y_lo/$44 - reference Y zp_viewport_y_lo/$30."
+      "user_side_comment": "X axis accepted; compute Y delta: entity Y zp_entity_y_lo/zp_entity_y_hi - reference Y zp_viewport_y_lo/zp_viewport_y_hi."
     },
     "@2a4d": {
       "user_side_comment": "Subtract reference Y low byte; save partial low byte on stack."
@@ -16780,7 +16690,7 @@
       "user_side_comment": "Store Y delta high byte."
     },
     "@2a58": {
-      "user_side_comment": "Add +$20 Y bias to 16-bit delta -> zp_rel_y_lo/$40."
+      "user_side_comment": "Add +$20 Y bias to 16-bit delta -> zp_rel_y_lo/zp_rel_y_hi."
     },
     "@2a5b": {
       "user_side_comment": "Store biased relative Y low byte."
@@ -17399,7 +17309,7 @@
     },
     "@2cb4": {
       "user_side_comment": "X = destination robot slot (zp_robot_slot_count)",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nInitialize new robot slot X=zp_robot_slot_count from source slot Y=zp_scratch_10: derive X/Y velocities by shifting normalized map-ray step words (zp_map_step_col_hi:zp_map_step_col_lo and zp_map_step_row_hi:zp_map_step_row_lo) right by 5, copy 16-bit position fields (robot_slot_pos_x_hi/robot_slot_pos_x_lo and robot_slot_y_hi/robot_slot_y_lo), set source-slot timers robot_slot_cooldown_timer,y and robot_slot_freeze_timer,y, set zp_sound_trigger_slot1 = zp_scratch_0F + 1, select sprite frame pointer robot_slot_sprite_frame,x from sprite_ptr_tbl_6E4C using locomotion stat and velocity ratio/sign, then negate both new-slot velocity components.\n\nInputs:  zp_robot_slot_count = destination robot slot; zp_scratch_10 = source/template robot slot; zp_scratch_0F = locomotion stat (from robot_stat_ea80); zp_map_step_col_lo/$5F, zp_map_step_row_lo/$61 = normalized line-probe step fractions; source slot arrays robot_slot_type,y, robot_slot_pos_x_lo-$03E0,y.\nOutputs: New slot: robot_slot_vel_x,x/robot_slot_vel_y,x = negated X/Y velocities; robot_slot_pos_x_lo-$03E0,x = copied 16-bit position; robot_slot_sprite_frame,x = sprite frame pointer. Source slot: robot_slot_cooldown_timer,y = $1A - robot_slot_type,y; robot_slot_freeze_timer,y = random timer. zp_sound_trigger_slot1 = zp_scratch_0F + 1; zp_ptr_data_lo/zp_ptr_data_hi scratch.\nSide Effects: Reads SID oscillator 3 noise ($D41B) for robot_slot_freeze_timer,y; modifies source-slot timer fields and zp_sound_trigger_slot1; clobbers A, Y, and flags (X preserved).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nInitialize new robot slot X=zp_robot_slot_count from source slot Y=zp_scratch_10: derive X/Y velocities by shifting normalized map-ray step words (zp_map_step_col_hi:zp_map_step_col_lo and zp_map_step_row_hi:zp_map_step_row_lo) right by 5, copy 16-bit position fields (robot_slot_pos_x_hi/robot_slot_pos_x_lo and robot_slot_y_hi/robot_slot_y_lo), set source-slot timers robot_slot_cooldown_timer,y and robot_slot_freeze_timer,y, set zp_sound_trigger_slot1 = zp_scratch_0F + 1, select sprite frame pointer robot_slot_sprite_frame,x from sprite_ptr_tbl_6E4C using locomotion stat and velocity ratio/sign, then negate both new-slot velocity components.\n\nInputs:  zp_robot_slot_count = destination robot slot; zp_scratch_10 = source/template robot slot; zp_scratch_0F = locomotion stat (from robot_stat_ea80); zp_map_step_col_lo/zp_map_step_col_hi, zp_map_step_row_lo/zp_map_step_row_hi = normalized line-probe step fractions; source slot arrays robot_slot_type,y, robot_slot_pos_x_lo-$03E0,y.\nOutputs: New slot: robot_slot_vel_x,x/robot_slot_vel_y,x = negated X/Y velocities; robot_slot_pos_x_lo-$03E0,x = copied 16-bit position; robot_slot_sprite_frame,x = sprite frame pointer. Source slot: robot_slot_cooldown_timer,y = $1A - robot_slot_type,y; robot_slot_freeze_timer,y = random timer. zp_sound_trigger_slot1 = zp_scratch_0F + 1; zp_ptr_data_lo/zp_ptr_data_hi scratch.\nSide Effects: Reads SID oscillator 3 noise ($D41B) for robot_slot_freeze_timer,y; modifies source-slot timer fields and zp_sound_trigger_slot1; clobbers A, Y, and flags (X preserved).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 11637
     },
     "@2cb6": {
@@ -17496,7 +17406,7 @@
     },
     "@2d8f": {
       "user_side_comment": "Initialize map destination pointers zp_ptr_work_lo/zp_ptr_work_hi and zp_ptr_aux_lo/zp_ptr_aux_hi = $8000 (64-row x 256-column tile map).",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDecode the compressed deck map stream for deck zp_deck_index into the 64-row x\n256-column tile map at $8000-$BFFF using 32 16-byte 4x4 template blocks at\nmap_tile_templates ($E800-$E9FF, merged-overlay region 1). Deck stream\npointers come from region-1 tables deck_map_ptr_lo ($F100) and\ndeck_map_ptr_hi ($F110), selected by zp_deck_index.\n\nInputs:  zp_deck_index = deck number (0..15) selecting the compressed stream from\ndeck_map_ptr_lo/hi; tile templates at $E800-$E9FF.\nOutputs: 16 KB tile map $8000-$BFFF filled with 4x4 tile blocks; zp_ptr_data_lo/$1B\n         advanced past the deck stream; zp_ptr_work_lo/zp_ptr_work_hi running map pointer;\n         zp_scratch_56/zp_scratch_57 = descriptor + repeat count; zp_ptr_tmp_lo-$15 scratch.\nSide Effects: Overwrites $8000-$BFFF map workspace; clobbers A, X, Y, flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDecode the compressed deck map stream for deck zp_deck_index into the 64-row x\n256-column tile map at $8000-$BFFF using 32 16-byte 4x4 template blocks at\nmap_tile_templates ($E800-$E9FF, merged-overlay region 1). Deck stream\npointers come from region-1 tables deck_map_ptr_lo ($F100) and\ndeck_map_ptr_hi ($F110), selected by zp_deck_index.\n\nInputs:  zp_deck_index = deck number (0..15) selecting the compressed stream from\ndeck_map_ptr_lo/hi; tile templates at $E800-$E9FF.\nOutputs: 16 KB tile map $8000-$BFFF filled with 4x4 tile blocks; zp_ptr_data_lo/zp_ptr_data_hi\n         advanced past the deck stream; zp_ptr_work_lo/zp_ptr_work_hi running map pointer;\n         zp_scratch_56/zp_scratch_57 = descriptor + repeat count; zp_ptr_tmp_lo-$15 scratch.\nSide Effects: Overwrites $8000-$BFFF map workspace; clobbers A, X, Y, flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "immediate_format": {
         "LowByte": 32768
       },
@@ -17848,11 +17758,8 @@
       "user_side_comment": "Draw player droid portrait using sprites 0-7"
     },
     "@2f49": {
-      "user_side_comment": "Event/sound code $0B for player panel stream",
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@2f4b": {
-      "user_side_comment": "zp_sound_trigger = $0B"
     },
     "@2f4d": {
       "user_side_comment": "Stream pointer zp_ptr_data_lo/zp_ptr_data_hi = screen_str_6DB5 (player panel messages)",
@@ -17894,11 +17801,8 @@
       "user_side_comment": "Draw target droid portrait using sprites 0-7"
     },
     "@2f6a": {
-      "user_side_comment": "Event/sound code $0C for target panel stream",
+      "user_side_comment": "Queue SoundEvent.TEXT_STREAM_B ($0C) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@2f6c": {
-      "user_side_comment": "zp_sound_trigger = $0C"
     },
     "@2f6e": {
       "user_side_comment": "Stream pointer zp_ptr_data_lo/zp_ptr_data_hi = screen_str_6DBF (target panel messages)",
@@ -17993,10 +17897,8 @@
       "user_side_comment": "Seed frame/shake counter zp_frame_counter = $4C"
     },
     "@2fbc": {
+      "user_side_comment": "Queue SoundEvent.STATIC_SHAKE ($0F) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@2fbe": {
-      "user_side_comment": "Queue SoundEvent.STATIC_SHAKE ($0F)."
     },
     "@2fc0": {
       "user_side_comment": "Animate custom glyph frames; zp_frame_counter bit 0 gates to even frames"
@@ -18058,10 +17960,8 @@
       "user_side_comment": "Draw 'TERMINATED' record screen_str_6E3F (row 22, col 14)"
     },
     "@2ffd": {
+      "user_side_comment": "Queue SoundEvent.TRANSMISSION_TERMINATED ($05) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@2fff": {
-      "user_side_comment": "Queue SoundEvent.TRANSMISSION_TERMINATED ($05)."
     },
     "@3003": {
       "user_side_comment": "Hold counter zp_scratch_78 = $58 (88 passes)"
@@ -18168,7 +18068,7 @@
     },
     "@3048": {
       "user_side_comment": "Load signed X velocity zp_vel_x_hi.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nUpdate the 16-bit viewport origin coordinates by subtracting signed 8-bit\nhorizontal and vertical velocities, then derive 3-bit fine-scroll complements.\n\nInputs:  zp_vel_x_hi = signed X velocity; zp_vel_y_hi = signed Y velocity;\n         zp_viewport_x_lo/$2E = 16-bit X origin; zp_viewport_y_lo/$30 = 16-bit Y origin\nOutputs: zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 updated (origin -= sign_extend(velocity));\n         zp_vic_x_scroll = (8 - low3(zp_viewport_x_lo)) & 7; zp_vic_y_scroll = (8 - low3(zp_viewport_y_lo)) & 7\nSide Effects: None; clobbers A and flags\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nUpdate the 16-bit viewport origin coordinates by subtracting signed 8-bit\nhorizontal and vertical velocities, then derive 3-bit fine-scroll complements.\n\nInputs:  zp_vel_x_hi = signed X velocity; zp_vel_y_hi = signed Y velocity;\n         zp_viewport_x_lo/zp_viewport_x_hi = 16-bit X origin; zp_viewport_y_lo/zp_viewport_y_hi = 16-bit Y origin\nOutputs: zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi updated (origin -= sign_extend(velocity));\n         zp_vic_x_scroll = (8 - low3(zp_viewport_x_lo)) & 7; zp_vic_y_scroll = (8 - low3(zp_viewport_y_lo)) & 7\nSide Effects: None; clobbers A and flags\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 12451
     },
     "@304a": {
@@ -18408,7 +18308,7 @@
     },
     "@3119": {
       "user_side_comment": "Compute tile column zp_viewport_tile_col = low byte of (zp_viewport_x_hi:zp_viewport_x_lo + 7) >> 3.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRender a 39-column x 17-row scrolling viewport from the deck tile map at\n$8000-$BFFF into screen text rows 8-24 and matching color RAM rows using\nSMC-patched row pointers. Rows with index >= 64 or bit 7 set are blanked.\nFinally sample the tile at the viewport center (column+19, row+8).\n\nInputs:  zp_viewport_x_lo/$2E = viewport X origin (pixels); zp_viewport_y_lo/$30 = viewport Y\n         origin (pixels); tile map $8000-$BFFF; color table char_color_table_base ($0800)\nOutputs: Screen text rows 8-24 ($4940-$4BE6, 39 columns/row) and color RAM\n         rows 8-24 ($D940-$DBE6); zp_viewport_tile_col/zp_viewport_tile_row = top-left tile column/row;\n         zp_ptr_tilemap_center_lo/$4D = center map pointer; zp_center_tile_id = center tile ID;\n         SMC operands smc_tilemap_row_ld_lo/smc_tilemap_row_ld_hi and smc_color_row_st_lo/smc_color_row_st_hi patched per row\nSide Effects: Writes screen and color RAM; blanks rows outside the 64-row map;\n         clobbers A, X, Y and flags\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRender a 39-column x 17-row scrolling viewport from the deck tile map at\n$8000-$BFFF into screen text rows 8-24 and matching color RAM rows using\nSMC-patched row pointers. Rows with index >= 64 or bit 7 set are blanked.\nFinally sample the tile at the viewport center (column+19, row+8).\n\nInputs:  zp_viewport_x_lo/zp_viewport_x_hi = viewport X origin (pixels); zp_viewport_y_lo/zp_viewport_y_hi = viewport Y\n         origin (pixels); tile map $8000-$BFFF; color table char_color_table_base ($0800)\nOutputs: Screen text rows 8-24 ($4940-$4BE6, 39 columns/row) and color RAM\n         rows 8-24 ($D940-$DBE6); zp_viewport_tile_col/zp_viewport_tile_row = top-left tile column/row;\n         zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi = center map pointer; zp_center_tile_id = center tile ID;\n         SMC operands smc_tilemap_row_ld_lo/smc_tilemap_row_ld_hi and smc_color_row_st_lo/smc_color_row_st_hi patched per row\nSide Effects: Writes screen and color RAM; blanks rows outside the 64-row map;\n         clobbers A, X, Y and flags\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 12791
     },
     "@311b": {
@@ -18580,15 +18480,12 @@
     "@31f1": {
       "user_side_comment": "Read center map tile via (zp_ptr_tilemap_center_lo),Y."
     },
-    "@31f5": {
-      "user_side_comment": "Store center tile ID in zp_center_tile_id."
-    },
     "@31f7": {
       "user_side_comment": "RTS."
     },
     "@31f8": {
       "user_side_comment": "Horizontal joystick direction: -1 left, 0 centered, +1 right.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nUpdate player horizontal/vertical velocity accumulators from joystick directions,\napplying acceleration, friction, and symmetric speed clamping.\n\nInputs:  zp_joystick_x/zp_joystick_y = horizontal/vertical joystick direction (-1, 0, +1);\n         zp_vel_x_lo/$29 and zp_vel_y_lo/$2B = current signed 16-bit X/Y velocities;\n         zp_vel_friction_pos/$35/$37/$38 = acceleration/friction fixed-point deltas;\n         zp_vel_limit_pos/$39 = symmetric positive/negative velocity clamp limits.\nOutputs: zp_vel_x_lo/$29 and zp_vel_y_lo/$2B = updated, clamped X/Y velocities;\n         A and flags clobbered.\nSide Effects: None (zero-page state only).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nUpdate player horizontal/vertical velocity accumulators from joystick directions,\napplying acceleration, friction, and symmetric speed clamping.\n\nInputs:  zp_joystick_x/zp_joystick_y = horizontal/vertical joystick direction (-1, 0, +1);\n         zp_vel_x_lo/zp_vel_x_hi and zp_vel_y_lo/zp_vel_y_hi = current signed 16-bit X/Y velocities;\n         zp_vel_friction_pos/zp_vel_accel_pos/zp_vel_friction_neg/zp_vel_accel_neg = acceleration/friction fixed-point deltas;\n         zp_vel_limit_pos/zp_vel_limit_neg = symmetric positive/negative velocity clamp limits.\nOutputs: zp_vel_x_lo/zp_vel_x_hi and zp_vel_y_lo/zp_vel_y_hi = updated, clamped X/Y velocities;\n         A and flags clobbered.\nSide Effects: None (zero-page state only).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13030
     },
     "@31fe": {
@@ -18644,7 +18541,7 @@
     },
     "@32e7": {
       "user_side_comment": "Y=0: clear source pointer low and SMC destination operand low byte.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nMirror a 24x21 sprite/bitmap block horizontally from one 64-byte block to another\nin the $4000 pattern bank; source flag bit selects hires or multicolor mirroring.\n\nInputs:  A = source block index (source address = $4000 + A*64);\n         X = destination block index (destination address = $4000 + X*64);\n         source block byte $3F bit 7 = 0 hires (1bpp), 1 multicolor (2bpp).\nOutputs: 63-byte horizontally mirrored bitmap at destination block; byte $3F not\n         copied; zp_ptr_data_lo/$1B = source block pointer; SMC STA operands at $3B38 and\n         $3B68 point to destination block; A/X/Y/flags clobbered.\nSide Effects: Self-modifies operands at $3B39/$3B3A and $3B69/$3B6A; writes the\n         $4000 pattern bank; no hardware register changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nMirror a 24x21 sprite/bitmap block horizontally from one 64-byte block to another\nin the $4000 pattern bank; source flag bit selects hires or multicolor mirroring.\n\nInputs:  A = source block index (source address = $4000 + A*64);\n         X = destination block index (destination address = $4000 + X*64);\n         source block byte $3F bit 7 = 0 hires (1bpp), 1 multicolor (2bpp).\nOutputs: 63-byte horizontally mirrored bitmap at destination block; byte $3F not\n         copied; zp_ptr_data_lo/zp_ptr_data_hi = source block pointer; SMC STA operands at $3B38 and\n         $3B68 point to destination block; A/X/Y/flags clobbered.\nSide Effects: Self-modifies operands at $3B39/$3B3A and $3B69/$3B6A; writes the\n         $4000 pattern bank; no hardware register changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13178
     },
     "@32e9": {
@@ -18654,13 +18551,13 @@
       "user_side_comment": "SMC destination operand low byte smc_mirror_dst_lo = 0 (STA at $3B68)."
     },
     "@32ee": {
-      "user_side_comment": "Compute source pointer zp_ptr_data_lo/$1B = $4000 + A*64."
+      "user_side_comment": "Compute source pointer zp_ptr_data_lo/zp_ptr_data_hi = $4000 + A*64."
     },
     "@32ef": {
       "user_side_comment": "Rotate A twice into block pointer offset (A*64)."
     },
     "@32f7": {
-      "user_side_comment": "Compute destination pointer smc_mirror_dst_lo/$3B6A = $4000 + X*64."
+      "user_side_comment": "Compute destination pointer smc_mirror_dst_lo/smc_mirror_dst_hi = $4000 + X*64."
     },
     "@3304": {
       "user_side_comment": "Outer loop: 21 sprite rows."
@@ -18832,7 +18729,7 @@
       }
     },
     "@33c8": {
-      "user_side_comment": "Set pattern pointer zp_ptr_data_lo/$1B = pattern_defs_6C28"
+      "user_side_comment": "Set pattern pointer zp_ptr_data_lo/zp_ptr_data_hi = pattern_defs_6C28"
     },
     "@33cc": {
       "user_side_comment": "Animation mode 2"
@@ -18920,7 +18817,7 @@
     },
     "@3413": {
       "user_side_comment": "Y=0: read two-byte record header",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDecode one record from the encoded screen-text glyph stream at (zp_ptr_data_lo) and\nrender its glyphs with draw_screen_glyph_paged. Record header byte 0 supplies\ndestination page = $80 | (byte & $3F); byte 1 supplies destination low byte.\nFollowing bytes with bit 7 clear are glyph codes (0..$7F) drawn to consecutive\ndestinations via zp_ptr_work_lo/zp_ptr_work_hi (two rows $100 apart, wide codes $3A-$59 expand\nto two columns). A byte with bit 7 set at cursor index >=4 (after at least one\nglyph) acts as record separator: the source pointer zp_ptr_data_lo/$1B is advanced past\nit and the routine returns with zp_completion_flag unchanged so the caller can decode the\nnext record. A high-bit byte as the first data byte (cursor index <4) or\ncursor overflow to bit 7 increments zp_completion_flag and returns, signalling end of the\nstream.\n\nInputs:  zp_ptr_data_lo/$1B = pointer to encoded screen-text record (header + glyphs)\nOutputs: Glyphs written to paged destination buffer; zp_ptr_work_lo/zp_ptr_work_hi = current destination\n         pointer; zp_text_record_index = stream cursor; zp_text_glyph_code = glyph scratch; zp_ptr_data_lo/$1B\n         advanced past separator when record continues; zp_completion_flag incremented at\n         end-of-stream; A/X/Y/flags clobbered\nSide Effects: Writes destination pages $80-$BF via draw_screen_glyph_paged (two rows per\n         glyph); updates end-of-stream flag zp_completion_flag\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDecode one record from the encoded screen-text glyph stream at (zp_ptr_data_lo) and\nrender its glyphs with draw_screen_glyph_paged. Record header byte 0 supplies\ndestination page = $80 | (byte & $3F); byte 1 supplies destination low byte.\nFollowing bytes with bit 7 clear are glyph codes (0..$7F) drawn to consecutive\ndestinations via zp_ptr_work_lo/zp_ptr_work_hi (two rows $100 apart, wide codes $3A-$59 expand\nto two columns). A byte with bit 7 set at cursor index >=4 (after at least one\nglyph) acts as record separator: the source pointer zp_ptr_data_lo/zp_ptr_data_hi is advanced past\nit and the routine returns with zp_completion_flag unchanged so the caller can decode the\nnext record. A high-bit byte as the first data byte (cursor index <4) or\ncursor overflow to bit 7 increments zp_completion_flag and returns, signalling end of the\nstream.\n\nInputs:  zp_ptr_data_lo/zp_ptr_data_hi = pointer to encoded screen-text record (header + glyphs)\nOutputs: Glyphs written to paged destination buffer; zp_ptr_work_lo/zp_ptr_work_hi = current destination\n         pointer; zp_text_record_index = stream cursor; zp_text_glyph_code = glyph scratch; zp_ptr_data_lo/zp_ptr_data_hi\n         advanced past separator when record continues; zp_completion_flag incremented at\n         end-of-stream; A/X/Y/flags clobbered\nSide Effects: Writes destination pages $80-$BF via draw_screen_glyph_paged (two rows per\n         glyph); updates end-of-stream flag zp_completion_flag\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13388
     },
     "@3415": {
@@ -19012,7 +18909,7 @@
     },
     "@344d": {
       "user_side_comment": "Load glyph code zp_text_glyph_code.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw one glyph into a paged 256-byte-stride destination buffer, writing normal and\nbit-7 variant bytes on two rows $100 apart and expanding wide glyphs $3A-$59.\n\nInputs:  zp_text_glyph_code = glyph code;\n         zp_ptr_work_lo/zp_ptr_work_hi = pointer to destination cell on first row.\nOutputs: Normal glyph at (zp_ptr_work_lo/$1D) and base|$80 at +$100; wide codes $3A-$59\n         also write right-half code+$20 at ptr+1 and ptr+1+$100; pointer advanced\n         by 1 (or 2) columns; A/Y/flags clobbered.\nSide Effects: Writes two (or four) destination-buffer bytes; no hardware changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nDraw one glyph into a paged 256-byte-stride destination buffer, writing normal and\nbit-7 variant bytes on two rows $100 apart and expanding wide glyphs $3A-$59.\n\nInputs:  zp_text_glyph_code = glyph code;\n         zp_ptr_work_lo/zp_ptr_work_hi = pointer to destination cell on first row.\nOutputs: Normal glyph at (zp_ptr_work_lo/zp_ptr_work_hi) and base|$80 at +$100; wide codes $3A-$59\n         also write right-half code+$20 at ptr+1 and ptr+1+$100; pointer advanced\n         by 1 (or 2) columns; A/Y/flags clobbered.\nSide Effects: Writes two (or four) destination-buffer bytes; no hardware changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13429
     },
     "@3451": {
@@ -19068,7 +18965,7 @@
     },
     "@3476": {
       "user_side_comment": "X = robot type index zp_robot_type_index for ID digit lookup.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRender a robot ID's three decimal digits (hundreds/tens/ones) as an interleaved\n24-byte glyph pattern block in VIC bank 1 workspace.\n\nInputs:  zp_robot_type_index = robot type index (0..23) indexing robot_id_hundreds and\n         robot_id_bcd_suffix; zp_sprite_index = destination row/block index.\nOutputs: 24-byte pattern at $5212 + zp_sprite_index*64 receives three 8-byte digit planes\n         at stride 3; SMC operands at $3CA1/$3CA2, $3CC9/$3CCA and $3CEF/$3CF0\n         patched to sprite_patterns+digit offset; zp_ptr_work_lo/$1D updated;\n         A/X/Y/flags clobbered.\nSide Effects: Self-modifies three LDA absolute,Y operands; writes the $4000 VIC\n         pattern RAM bank; no hardware register changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRender a robot ID's three decimal digits (hundreds/tens/ones) as an interleaved\n24-byte glyph pattern block in VIC bank 1 workspace.\n\nInputs:  zp_robot_type_index = robot type index (0..23) indexing robot_id_hundreds and\n         robot_id_bcd_suffix; zp_sprite_index = destination row/block index.\nOutputs: 24-byte pattern at $5212 + zp_sprite_index*64 receives three 8-byte digit planes\n         at stride 3; SMC operands at $3CA1/$3CA2, $3CC9/$3CCA and $3CEF/$3CF0\n         patched to sprite_patterns+digit offset; zp_ptr_work_lo/zp_ptr_work_hi updated;\n         A/X/Y/flags clobbered.\nSide Effects: Self-modifies three LDA absolute,Y operands; writes the $4000 VIC\n         pattern RAM bank; no hardware register changes.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13561
     },
     "@3478": {
@@ -19102,7 +18999,7 @@
       "user_side_comment": "Patch LDA absolute,Y high operand byte at $3CA2."
     },
     "@348b": {
-      "user_side_comment": "Compute destination pointer zp_ptr_work_lo/$1D = $5212 + zp_sprite_index*64."
+      "user_side_comment": "Compute destination pointer zp_ptr_work_lo/zp_ptr_work_hi = $5212 + zp_sprite_index*64."
     },
     "@348f": {
       "user_side_comment": "Load destination row index zp_sprite_index."
@@ -19215,9 +19112,6 @@
     },
     "@34fc": {
       "user_side_comment": "X = last entity slot index"
-    },
-    "@34fd": {
-      "user_side_comment": "Store loop index in zp_scratch_10"
     },
     "@34ff": {
       "user_side_comment": "Fetch current entity slot index"
@@ -19403,11 +19297,8 @@
       "user_side_comment": "Nonzero -> return"
     },
     "@3600": {
-      "user_side_comment": "Set low-energy alert/status code $08",
+      "user_side_comment": "Queue SoundEvent.LOW_ENERGY_ALERT_B ($08) in slot 1.",
       "enum_usage": "SoundEvent"
-    },
-    "@3602": {
-      "user_side_comment": "Store alert code in zp_sound_trigger_slot1"
     },
     "@3605": {
       "user_side_comment": "Normal energy: sprite 7 color $F1"
@@ -19446,11 +19337,8 @@
       "user_side_comment": "Nonzero low bits -> return"
     },
     "@362c": {
-      "user_side_comment": "Queue SoundEvent.ENERGY_BLINK ($1C).",
+      "user_side_comment": "Queue SoundEvent.ENERGY_BLINK ($1C) in slot 0.",
       "enum_usage": "SoundEvent"
-    },
-    "@362e": {
-      "user_side_comment": "Store SoundEvent.ENERGY_BLINK in slot 0."
     },
     "@3630": {
       "user_side_comment": "Return"
@@ -19560,18 +19448,15 @@
       "user_side_comment": "Event already pending -> return"
     },
     "@3680": {
-      "user_side_comment": "Latch event/sound code $18",
+      "user_side_comment": "Queue SoundEvent.LOW_ENERGY_ALERT_A ($18) in slot 1.",
       "enum_usage": "SoundEvent"
-    },
-    "@3682": {
-      "user_side_comment": "Store $18 in zp_sound_trigger_slot1"
     },
     "@3684": {
       "user_side_comment": "Return"
     },
     "@3685": {
       "user_side_comment": "Record length 11 bytes -> Y = 10..0",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nCopy an 11-byte sprite state record from (zp_ptr_data_lo) into the zero-page sprite\nstate block zp_sprite_index..zp_sprite_pointer, then program the VIC-II sprite registers and the\n$020D per-sprite table byte via write_sprite_state.\n\nInputs:  zp_ptr_data_lo/$1B = pointer to 11-byte sprite state record: [0]=sprite index zp_sprite_index,\n         [1]=X zp_sprite_x_lo, [2]=X MSB zp_sprite_x_hi, [3]=Y zp_sprite_y, [4]=enable zp_sprite_enable_mask,\n         [5]=Y-expand zp_sprite_y_expand_mask, [6]=priority zp_sprite_priority_mask, [7]=multicolor zp_sprite_multicolor_mask,\n         [8]=X-expand zp_sprite_x_expand_mask, [9]=color zp_sprite_color, [10]=per-sprite byte zp_sprite_pointer\nOutputs: zp_sprite_index..zp_sprite_pointer loaded; write_sprite_state recomputes zp_sprite_bitmask/zp_sprite_bitmask_inv masks and\n         updates VIC-II sprite registers ($D000/$D001+2*index, $D010, $D015,\n         $D017, $D01B, $D01C, $D01D, $D027+index) and $020D+index; Y=2*sprite\n         index on return; A/flags clobbered\nSide Effects: Writes VIC-II sprite registers and $020D table; called once or in a loop that\n         advances zp_ptr_data_lo/$1B by 11 bytes per record\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nCopy an 11-byte sprite state record from (zp_ptr_data_lo) into the zero-page sprite\nstate block zp_sprite_index..zp_sprite_pointer, then program the VIC-II sprite registers and the\n$020D per-sprite table byte via write_sprite_state.\n\nInputs:  zp_ptr_data_lo/zp_ptr_data_hi = pointer to 11-byte sprite state record: [0]=sprite index zp_sprite_index,\n         [1]=X zp_sprite_x_lo, [2]=X MSB zp_sprite_x_hi, [3]=Y zp_sprite_y, [4]=enable zp_sprite_enable_mask,\n         [5]=Y-expand zp_sprite_y_expand_mask, [6]=priority zp_sprite_priority_mask, [7]=multicolor zp_sprite_multicolor_mask,\n         [8]=X-expand zp_sprite_x_expand_mask, [9]=color zp_sprite_color, [10]=per-sprite byte zp_sprite_pointer\nOutputs: zp_sprite_index..zp_sprite_pointer loaded; write_sprite_state recomputes zp_sprite_bitmask/zp_sprite_bitmask_inv masks and\n         updates VIC-II sprite registers ($D000/$D001+2*index, $D010, $D015,\n         $D017, $D01B, $D01C, $D01D, $D027+index) and $020D+index; Y=2*sprite\n         index on return; A/flags clobbered\nSide Effects: Writes VIC-II sprite registers and $020D table; called once or in a loop that\n         advances zp_ptr_data_lo/zp_ptr_data_hi by 11 bytes per record\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 13970
     },
     "@3687": {
@@ -23186,7 +23071,7 @@
     "addresses_per_line": 5,
     "bytes_per_line": 8,
     "enabled_features": {},
-    "description": "",
+    "description": "Paradroid (C64) unpacked runtime disassembly and reassemblable source, $0801-$B301, entry $1000. Regenerator 2000 project with 3 relocated Address Regions, 170 routine scopes, 6 enums, and 3 External File asset includes; build/verify with 'make check'.",
     "auto_analyze": true,
     "show_system_comments": true,
     "fill_run_threshold": 8,

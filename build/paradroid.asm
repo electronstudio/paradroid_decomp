@@ -395,9 +395,9 @@ char_color_table_entry_16
 init_screen_audio_defaults
                     .block
                     lda #$0a             ; Default monitor cursor row = $0A (zp_monitor_slot_index) ; x-ref: $108f
-                    sta zp_monitor_slot_index ; Store cursor row in zp_monitor_slot_index
+                    sta zp_monitor_slot_index
                     lda #$80             ; Cursor state $80: bit7 set (paused), field 0 (zp_monitor_cursor_state)
-                    sta zp_monitor_cursor_state ; Store cursor state in zp_monitor_cursor_state
+                    sta zp_monitor_cursor_state
                     ldx #$10             ; Memory-monitor address pointer = $0010
                     ldy #$00
                     stx zp_ptr_monitor_addr_lo ; Low byte of pointer (zp_ptr_monitor_addr_lo)
@@ -405,7 +405,7 @@ init_screen_audio_defaults
                     lda #$00             ; Clear cassette motor flag cassette_motor_state ($0200)
                     sta cassette_motor_state
                     lda #$05             ; Default volume level 5 for SID $D418 / VOLUME display
-                    sta zp_volume_level  ; Store default volume in zp_volume_level
+                    sta zp_volume_level
                     rts
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -860,8 +860,8 @@ str_cheese          .text "BB<QNN\N0000", $ff ; x-ref: $0b94, $0b96
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 draw_cursor_text_wrapped
                     .block
-                    stx zp_ptr_text_record_lo ; Store low byte of glyph-string pointer in zp_ptr_text_record_lo. ; x-ref: $2e30, $2fbc, $2ffd
-                    sty zp_ptr_text_record_hi ; Store high byte of glyph-string pointer in zp_ptr_text_record_hi.
+                    stx zp_ptr_text_record_lo ; x-ref: $2e30, $2fbc, $2ffd
+                    sty zp_ptr_text_record_hi
                     ldy #$00             ; Start string scan at index 0.
                     sty zp_text_record_index ; Clear saved record index zp_text_record_index.
                     lda #$30             ; Load blank/space glyph code $30.
@@ -887,10 +887,10 @@ l03                 ldy #$00             ; Terminator found: restart drawing at 
                     cpx #$27             ; Compare final column against 39 (would wrap at right edge).
                     bcc b_0C42           ; Fits on current line: tail-enter draw_text_record glyph loop.
                     lda zp_text_left_margin ; Wrap: reset column to left margin zp_text_left_margin.
-                    sta zp_text_col      ; Store wrapped column in zp_text_col.
+                    sta zp_text_col
                     lda zp_text_row      ; Load current text row.
                     adc #$01             ; Add 1 + carry from CPX (=2) for two-row line spacing.
-                    sta zp_text_row      ; Store next text row in zp_text_row.
+                    sta zp_text_row
                     cmp #$18             ; Stop if new row >= 24 (below last two-row text line).
                     bcs r_0C5E           ; Off screen after wrap: return without drawing.
                     jmp b_0C42           ; Tail-enter glyph draw loop on new line.
@@ -904,16 +904,16 @@ l03                 ldy #$00             ; Terminator found: restart drawing at 
 ; Outputs: zp_text_row/zp_text_col = updated text cursor; zp_text_record_index = record index; $4800 screen buffer updated.
 ; Side Effects: Calls draw_screen_glyph for each glyph; first glyph masks bit 7; clobbers A, X, Y, flags.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-draw_text_record    stx zp_ptr_text_record_lo ; Store record pointer low byte in zp_ptr_text_record_lo. ; x-ref: $0b98, $0bcb, $0cf7, $0eed, $1139, ...
-                    sty zp_ptr_text_record_hi ; Store record pointer high byte in zp_ptr_text_record_hi.
+draw_text_record    stx zp_ptr_text_record_lo ; x-ref: $0b98, $0bcb, $0cf7, $0eed, $1139, ...
+                    sty zp_ptr_text_record_hi
                     ldy #$00             ; Y = 0: read record row byte.
                     lda (zp_ptr_text_record_lo),y ; Byte 0 of record = text row.
-                    sta zp_text_row      ; Store row in zp_text_row.
+                    sta zp_text_row
                     cmp #$18             ; Rows >= 24 are off-screen: abort.
                     bcs r_0C5E           ; Return without drawing if row out of range.
                     iny                  ; Y = 1: read column byte.
                     lda (zp_ptr_text_record_lo),y ; Byte 1 of record = starting column.
-                    sta zp_text_col      ; Store column in zp_text_col.
+                    sta zp_text_col
                     iny                  ; Y = 2: index of first glyph byte.
 b_0C42              lda (zp_ptr_text_record_lo),y ; First glyph is always drawn with bit 7 masked. ; x-ref: $0c1b, $0c2b
                     and #$7f             ; Clear bit 7 on first glyph.
@@ -936,7 +936,7 @@ r_0C5E              rts                  ; Return to caller. ; x-ref: $0c12, $0c
 ; 
 ; Inputs:  zp_text_row = screen row (0..24), zp_text_col = column, zp_text_glyph_code = glyph code.
 ; Outputs: Screen RAM at $4800+row*$28 updated; zp_text_col incremented by 1 (or 2 for wide
-;          codes $3A-$59); zp_ptr_copy_dst_lo/$B1 = computed row+column pointer.
+;          codes $3A-$59); zp_ptr_copy_dst_lo/zp_ptr_copy_dst_hi = computed row+column pointer.
 ; Side Effects: Writes two or four screen bytes; clobbers A, Y, zp_ptr_copy_dst_lo/zp_ptr_copy_dst_hi.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 draw_screen_glyph   .block
@@ -1705,8 +1705,8 @@ j_1242              lda #VicLayout.SCREEN_4800_CHARSET_4000 ; New-game entry: se
                     sta robot_slot_type
                     inc zp_score_pending_neg
                     jsr score_update_and_draw ; Refresh BCD timer/counter via $0A7D.
-                    lda #SoundEvent.NEW_GAME_START
-                    sta zp_sound_trigger ; Queue SoundEvent.NEW_GAME_START ($06).
+                    lda #SoundEvent.NEW_GAME_START ; Queue SoundEvent.NEW_GAME_START ($06) in slot 0.
+                    sta zp_sound_trigger
                     jmp j_1289           ; Jump to new-game initialisation at $1289.
 j_1272              lda #$0a             ; x-ref: $1353
                     sta zp_loop_counter
@@ -1715,7 +1715,7 @@ b_1276              lda #$c8             ; x-ref: $127d
                     dec zp_loop_counter
                     bne b_1276
                     jsr build_text_record_pointers ; Finish transition, queue SoundEvent.TEXT_STREAM_A ($0B), call $3816.
-                    lda #SoundEvent.TEXT_STREAM_A
+                    lda #SoundEvent.TEXT_STREAM_A ; Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.
                     sta zp_sound_trigger
                     jsr display_ship_cleared_bonus_screen
 j_1289              lda #$00             ; New-game initialisation: clear state, build deck via $15E8, seed scene. ; x-ref: $126f
@@ -1761,7 +1761,7 @@ j_1289              lda #$00             ; New-game initialisation: clear state,
                     jsr load_deck_object_pointer
                     ldy #$00
                     lda (zp_ptr_data_lo),y
-                    sty zp_ptr_work_hi   ; Read cell X from (zp_ptr_data_lo): subtract $13, scale by 8 -> zp_viewport_x_lo/$2E.
+                    sty zp_ptr_work_hi   ; Read cell X from (zp_ptr_data_lo): subtract $13, scale by 8 -> zp_viewport_x_lo/zp_viewport_x_hi.
                     sty zp_ptr_aux_hi
                     sec
                     sbc #$13
@@ -1773,7 +1773,7 @@ j_1289              lda #$00             ; New-game initialisation: clear state,
                     rol zp_ptr_work_hi
                     sta zp_ptr_work_lo
                     iny
-                    lda (zp_ptr_data_lo),y ; Read cell Y: subtract $08, scale by 8 -> zp_viewport_y_lo/$30.
+                    lda (zp_ptr_data_lo),y ; Read cell Y: subtract $08, scale by 8 -> zp_viewport_y_lo/zp_viewport_y_hi.
                     sec
                     sbc #$08
                     bpl b_130B
@@ -1798,7 +1798,7 @@ b_130B              asl a                ; x-ref: $1307
                     lda #VicLayout.SCREEN_4800_CHARSET_7800
                     sta smc_irq_stage2_d018_operand
                     jsr apply_deck_palette_set
-                    lda #SoundEvent.DECK_SETUP
+                    lda #SoundEvent.DECK_SETUP ; Queue SoundEvent.DECK_SETUP ($07) in slot 0.
                     sta zp_sound_trigger
 b_1336              jsr update_robot_sprite_animations ; Loop while zp_scratch_78 positive ($60..$7F): update $3CFB, wait $1545, delay Y=8, inc zp_scratch_78. ; x-ref: $1343
                     jsr wait_frame_and_update
@@ -1839,7 +1839,7 @@ b_1379              sta robot_slot_type,x ; Clear entries 1..15 of 16-byte array
                     sta zp_robot_slot_count
                     bne b_1395
 b_1392              jsr update_entity_slots_and_compact ; If zp_scratch_78 nonzero call $174B; else set zp_robot_slot_count=1. ; x-ref: $138a
-b_1395              jsr apply_deck_palette_set ; Copy robot params $6954-$6957 -> zp_vel_friction_pos/$35/$37/$38. ; x-ref: $135d, $1390
+b_1395              jsr apply_deck_palette_set ; Copy robot params $6954-$6957 -> zp_vel_friction_pos/zp_vel_accel_pos/zp_vel_friction_neg/zp_vel_accel_neg. ; x-ref: $135d, $1390
                     lda default_vel_friction_pos ; Load initial positive-velocity friction delta into zp_vel_friction_pos
                     sta zp_vel_friction_pos
                     lda default_vel_accel_pos ; Load initial positive-velocity acceleration delta into zp_vel_accel_pos
@@ -1959,9 +1959,9 @@ b_1455              ldx #<screen_str_6971 ; Influence-device destruction ending:
                     sta $d015            ; Disable all VIC-II sprites before configuring the debris animation.; Sprite display Enable
                     lda #$06             ; Set outer animation counter zp_scratch_78 = 6 (sprites 6..0 receive debris copies).
                     sta zp_scratch_78
-                    lda #SoundEvent.DEBRIS_ANIMATION ; Queue SoundEvent.DEBRIS_ANIMATION ($13).
+                    lda #SoundEvent.DEBRIS_ANIMATION ; Queue SoundEvent.DEBRIS_ANIMATION ($13) in slot 0.
                     sta zp_sound_trigger
-                    ldx #<obj_params_6A39 ; Pointer zp_ptr_data_lo/$1B = sprite-7 config record obj_params_6A39.
+                    ldx #<obj_params_6A39 ; Pointer zp_ptr_data_lo/zp_ptr_data_hi = sprite-7 config record obj_params_6A39.
                     ldy #>obj_params_6A39
                     stx zp_ptr_data_lo
                     sty zp_ptr_data_hi
@@ -2016,7 +2016,7 @@ j_14D6              jsr build_text_record_pointers ; Game-over console sequence 
                     jsr save_vic_sprite_state ; Save VIC-II sprite/display state before console view.
                     lda #VicLayout.SCREEN_4800_CHARSET_7000 ; Set display/mode byte smc_irq_stage2_d018_operand = $2D (console/game-over view).
                     sta smc_irq_stage2_d018_operand
-                    lda #SoundEvent.CONFIRM_EXIT ; Set status/event byte zp_sound_trigger_slot1 = $16.
+                    lda #SoundEvent.CONFIRM_EXIT ; Queue SoundEvent.CONFIRM_EXIT ($16) in slot 1.
                     sta zp_sound_trigger_slot1
                     lda #ConsoleState.INIT_AND_SELECTOR ; Initialize console state zp_console_state = $C0 (INIT_AND_SELECTOR).
                     sta zp_console_state ; Init console state ConsoleState.INIT_AND_SELECTOR.
@@ -2024,7 +2024,7 @@ j_14D6              jsr build_text_record_pointers ; Game-over console sequence 
                     sta zp_robot_type_index
                     sta zp_player_mode   ; Console loop: clear input-edge latch.
 b_14F3              jsr read_joystick_port2 ; Game-over console loop: sample joystick, then animate glyph records. ; x-ref: $1526
-                    ldx #<pattern_defs_6C28 ; Pointer zp_ptr_data_lo/$1B = pattern_defs_6C28 for glyph animation.
+                    ldx #<pattern_defs_6C28 ; Pointer zp_ptr_data_lo/zp_ptr_data_hi = pattern_defs_6C28 for glyph animation.
                     ldy #>pattern_defs_6C28
                     stx zp_ptr_data_lo
                     sty zp_ptr_data_hi
@@ -2141,7 +2141,7 @@ l00                 lda #$00             ; Clear player robot type robot_slot_ty
                     sta zp_vel_y_hi
                     sta zp_vel_x_hi
                     jsr draw_robot_id_digits ; Redraw ID digits for type 0 (001) into sprite pattern block 7
-                    lda #SoundEvent.ROBOT_DESTROYED ; Queue SoundEvent.ROBOT_DESTROYED ($12).
+                    lda #SoundEvent.ROBOT_DESTROYED ; Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 0.
                     sta zp_sound_trigger
 l01                 jsr wait_frame_and_update ; Frame service and entity update while debris animation plays ; x-ref: $15c8
                     jsr update_entity_slots_and_compact ; Advance active robot slots
@@ -2177,7 +2177,7 @@ l02                 lda #$00             ; Disable sprite 0 and write final stat
 ;          deck_tile_bias_table (16 bytes), deck_param_f170 (16 bytes).
 ; Outputs: $0400-$04FF = generated 16x16 cell table (row X at $0400+X*$10, columns 1..12);
 ;          $041D = $17; zp_deck_level updated; zp_robot_count = cell counter starting at 1;
-;          zp_ptr_work_lo/$1D ends at $03F0.
+;          zp_ptr_work_lo/zp_ptr_work_hi ends at $03F0.
 ; Side Effects: Uses SID voice-3 oscillator output $D41B as noise source; clears and fills
 ;          page $04; clobbers A, X, Y, flags and zero-page scratch.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -2192,7 +2192,7 @@ l00                 sta deck_cell_table,y ; x-ref: $15ef
                     cmp #$09
                     bcc l01
                     dec zp_deck_level
-l01                 ldx #<deck_cell_table_row15 ; Initialize row write pointer zp_ptr_work_lo/$1D = $04F0 (last 16-byte row). ; x-ref: $15f7
+l01                 ldx #<deck_cell_table_row15 ; Initialize row write pointer zp_ptr_work_lo/zp_ptr_work_hi = $04F0 (last 16-byte row). ; x-ref: $15f7
                     ldy #>deck_cell_table_row15
                     stx zp_ptr_work_lo
                     sty zp_ptr_work_hi
@@ -2488,8 +2488,8 @@ l06                 jsr apply_deck_palette_set ; Deck cleared: apply palette and
                     jsr add_score_points ; Award 250 points
                     lda #$fa
                     jsr add_score_points ; Award another 250 points
-                    lda #SoundEvent.DECK_CLEARED
-                    sta zp_sound_trigger ; Queue SoundEvent.DECK_CLEARED ($17).
+                    lda #SoundEvent.DECK_CLEARED ; Queue SoundEvent.DECK_CLEARED ($17) in slot 0.
+                    sta zp_sound_trigger
                     lda zp_robot_count
                     bne l07              ; If zp_robot_count == 0, raise completion flag zp_completion_flag
                     inc zp_completion_flag ; zp_robot_count == 0: set completion flag
@@ -2596,7 +2596,7 @@ special_object_randomize_sprite
                     and #$07             ; Mask to 0-7 table index
                     tay                  ; Y = random color table index
                     lda color_tbl_6D51,y ; Pick bright sprite color from color_tbl_6D51
-                    sta zp_sprite_color  ; Store sprite color in zp_sprite_color
+                    sta zp_sprite_color
                     lda zp_sprite_pointer ; Load current sprite frame/pointer byte
                     and #$01             ; Test low bit to alternate direction
                     beq special_object_step_frame_back ; Even byte: step down
@@ -2641,7 +2641,7 @@ special_object_convert_to_debris
 ;          robot_slot_type,x = robot type ($00-$1F); robot_slot_sprite_index,x = assigned sprite slot
 ;          (0 = none); per-slot position/velocity/freeze fields
 ;          robot_slot_vel_x-$03F0,x; viewport bounds zp_viewport_x_lo-$30 and map center
-;          zp_ptr_tilemap_center_lo/$4D; deck index zp_deck_index; robot_stat_ea40 speed table.
+;          zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi; deck index zp_deck_index; robot_stat_ea40 speed table.
 ; Outputs: robot_slot_pos_x_lo-$03E0,x and zp_entity_x_lo-$44 = updated 16-bit position;
 ;          robot_slot_sprite_index,x = assigned sprite slot or 0; sprite_slot_marker,y = robot type marker
 ;          or 0; robot_slot_energy,x = 0 if deactivated (no free sprite);
@@ -2902,7 +2902,7 @@ l08                 lda zp_collision_class_sprite04 ; Melee impact: check contac
                     eor #$ff
                     cmp zp_melee_debounce_cache
                     beq l14              ; Same contact as previous frame: return without repeating effect
-                    lda #SoundEvent.MELEE_ROBOT ; Queue SoundEvent.MELEE_ROBOT ($1A).
+                    lda #SoundEvent.MELEE_ROBOT ; Queue SoundEvent.MELEE_ROBOT ($1A) in slot 0.
                     sta zp_sound_trigger
                     jsr stun_robot_slot  ; Stun target robot slot zp_loop_counter (robot_slot_freeze_timer,x = $10)
                     jsr reverse_robot_velocity_on_change ; Update debounce cache and reverse target robot velocity
@@ -2978,7 +2978,7 @@ l16                 ldx zp_loop_counter  ; Compute damage 8 or 16 from (robot_sl
                     lda #$00
 l17                 sta robot_slot_energy ; Store clamped player energy ; x-ref: $1b0b
                     jsr deactivate_robot_slot ; Deactivate collided object slot and release its sprite
-                    lda #SoundEvent.MELEE_DEBRIS ; Queue SoundEvent.MELEE_DEBRIS ($19).
+                    lda #SoundEvent.MELEE_DEBRIS ; Queue SoundEvent.MELEE_DEBRIS ($19) in slot 0.
                     sta zp_sound_trigger
                     rts
 l18                 lda robot_slot_energy ; Debris: subtract deck index zp_deck_level from player energy robot_slot_energy ; x-ref: $1a67
@@ -2987,8 +2987,8 @@ l18                 lda robot_slot_energy ; Debris: subtract deck index zp_deck_
                     bcs l19              ; Underflow: clamp player energy to 0
                     lda #$00
 l19                 sta robot_slot_energy ; Store clamped player energy and latch event $19 ; x-ref: $1b20
-                    lda #SoundEvent.MELEE_DEBRIS
-                    sta zp_sound_trigger ; Store SoundEvent.MELEE_DEBRIS in slot 0.
+                    lda #SoundEvent.MELEE_DEBRIS ; Queue SoundEvent.MELEE_DEBRIS ($19) in slot 0.
+                    sta zp_sound_trigger
                     rts
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3189,7 +3189,7 @@ damage_robot_by_variant
                     beq handle_robot_destroyed ; energy <= 0 -> shared destruction handler
                     bmi handle_robot_destroyed
                     sta robot_slot_energy,x ; store surviving energy
-                    lda #SoundEvent.ROBOT_HIT ; latch hit event/sound $11
+                    lda #SoundEvent.ROBOT_HIT ; Queue SoundEvent.ROBOT_HIT ($11) in slot 1.
                     sta zp_sound_trigger_slot1
 l00                 rts                  ; x-ref: $1c1e
                     .bend
@@ -3222,7 +3222,7 @@ store_destroyed_counter
                     ldx robot_id_hundreds,y ; X = hundreds digit of robot ID
                     lda delta_tbl_6DEC,x ; score delta for robot class
                     sta zp_score_pending_delta ; store pending score delta
-                    lda #SoundEvent.ROBOT_DESTROYED ; latch destruction event/sound $12
+                    lda #SoundEvent.ROBOT_DESTROYED ; Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 1.
                     sta zp_sound_trigger_slot1
                     jmp convert_robot_to_debris ; tail-call robot removal handler
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3316,7 +3316,7 @@ l00                 rts                  ; x-ref: $1ca3
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Builds up to three candidate velocity pairs from the 8-bit direction mask at offset 2 of the matched deck-object record and the robot's speed stat, then pseudo-randomly selects one via SID noise and writes it to robot slot X's velocity fields; a zero pair latches an 8-frame freeze timer.
 ; 
-; Inputs:  X = robot slot index (via zp_scratch_10); zp_ptr_data_lo/$1B = matched 3-byte deck-object record pointer; zp_speed_comp_neg/$6E/zp_speed_comp_pos = -stat/0/+stat speed components
+; Inputs:  X = robot slot index (via zp_scratch_10); zp_ptr_data_lo/zp_ptr_data_hi = matched 3-byte deck-object record pointer; zp_speed_comp_neg/$6E/zp_speed_comp_pos = -stat/0/+stat speed components
 ; Outputs: robot_slot_vel_x,x = X velocity; robot_slot_vel_y,x = Y velocity; robot_slot_freeze_timer,x = 8 if both velocity components are zero; zp_vel_candidate_x/zp_vel_candidate_y = candidate scratch arrays
 ; Side Effects: Reads SID oscillator 3 ($D41B) noise for candidate choice; clobbers A, X, Y, zp_scratch_0F
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3537,14 +3537,14 @@ l03                 jsr sub_anim_step_from_ptr ; Rewind one step ; x-ref: $1de0
                     lda #$f2             ; Marker color $F2
                     ldy zp_active_column ; Y = active column zp_active_column
                     sta (zp_ptr_color_row_lo),y ; Paint marker color at active column
-                    lda #SoundEvent.PANEL_CURSOR_HIT ; Queue SoundEvent.PANEL_CURSOR_HIT ($0A).
-                    sta zp_sound_trigger ; Store SoundEvent.PANEL_CURSOR_HIT in slot 0.
+                    lda #SoundEvent.PANEL_CURSOR_HIT ; Queue SoundEvent.PANEL_CURSOR_HIT ($0A) in slot 0.
+                    sta zp_sound_trigger
 l04                 rts                  ; Return ; x-ref: $1d77, $1dab, $1db4
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Loads the active column index zp_active_column into Y and falls through into restore_bg_tile ($1DF2), which paints the background tile at that column on the current screen and color rows.
 ; 
-; Inputs:  zp_active_column = column index; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_active_cell_code = background screen code
+; Inputs:  zp_active_column = column index; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_active_cell_code = background screen code
 ; Outputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8
 ; Side Effects: Writes screen and color RAM via pointers; falls through to $1DF2 which returns via RTS
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3555,7 +3555,7 @@ restore_bg_tile_active_col
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Paints the background tile at column Y on the current screen row: stores zp_active_cell_code into (zp_ptr_work_lo),Y and $F8 into the color cell (zp_ptr_color_row_lo),Y; also entered by fall-through from restore_bg_tile_active_col ($1DF0) after it loads Y from zp_active_column.
 ; 
-; Inputs:  Y = column offset; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_active_cell_code = background screen code
+; Inputs:  Y = column offset; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_active_cell_code = background screen code
 ; Outputs: Screen cell (zp_ptr_work_lo),Y = zp_active_cell_code; color cell (zp_ptr_color_row_lo),Y = $F8
 ; Side Effects: Writes screen and color RAM via pointers
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3569,7 +3569,7 @@ restore_bg_tile     .block
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Paints the active/highlight tile at the active column zp_active_column on the current screen row: stores zp_anim_tile_code into (zp_ptr_work_lo),Y and zp_active_color into the color cell (zp_ptr_color_row_lo),Y.
 ; 
-; Inputs:  zp_active_column = column offset; zp_ptr_work_lo/$1D = screen row base pointer; zp_ptr_color_row_lo/$1F = color row base pointer; zp_anim_tile_code = tile screen code; zp_active_color = tile color
+; Inputs:  zp_active_column = column offset; zp_ptr_work_lo/zp_ptr_work_hi = screen row base pointer; zp_ptr_color_row_lo/zp_ptr_color_row_hi = color row base pointer; zp_anim_tile_code = tile screen code; zp_active_color = tile color
 ; Outputs: Screen cell (zp_ptr_work_lo),Y = zp_anim_tile_code; color cell (zp_ptr_color_row_lo),Y = zp_active_color; Y = zp_active_column on exit
 ; Side Effects: Writes screen and color RAM via pointers
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -4118,8 +4118,8 @@ update_influence_timer
                     jsr draw_text_record ; Redraw countdown text record
                     lda zp_influence_bcd_timer ; Check whether timer reached zero
                     bne update_timer_return ; Nonzero: return
-                    lda #SoundEvent.TIMEOUT ; Timeout event/sound code $1B
-                    sta zp_sound_trigger_slot1 ; Queue timeout event in zp_sound_trigger_slot1
+                    lda #SoundEvent.TIMEOUT ; Queue SoundEvent.TIMEOUT ($1B) in slot 1.
+                    sta zp_sound_trigger_slot1
 update_timer_return rts                  ; Shared return (odd frame, zero timer, or nonzero timer) ; x-ref: $20de, $20e2, $2102
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -4315,8 +4315,8 @@ resolve_robot_transfer_result
                     ldx #<screen_str_6A09 ; Draw 'REJECTED' message record ($6A09)
                     ldy #>screen_str_6A09 ; High byte of $6A09
                     jsr draw_text_record ; Draw result text record
-                    lda #SoundEvent.TEXT_STREAM_B ; Event/sound code $0C
-                    sta zp_sound_trigger ; Store zp_sound_trigger = $0C
+                    lda #SoundEvent.TEXT_STREAM_B ; Queue SoundEvent.TEXT_STREAM_B ($0C) in slot 0.
+                    sta zp_sound_trigger
                     jsr play_transfer_result_animation ; Animate transfer result and deactivate target slot
                     rts                  ; Return
 transfer_success_path
@@ -4335,8 +4335,8 @@ transfer_success_path
                     ldx #<screen_str_69FD ; Draw 'COMPLETE' message record ($69FD)
                     ldy #>screen_str_69FD ; High byte of $69FD
                     jsr draw_text_record ; Draw result text record
-                    lda #SoundEvent.TEXT_STREAM_A ; Event/sound code $0B
-                    sta zp_sound_trigger ; Store zp_sound_trigger = $0B
+                    lda #SoundEvent.TEXT_STREAM_A ; Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.
+                    sta zp_sound_trigger
                     jsr play_transfer_result_animation ; Animate transfer result and deactivate target slot
                     rts                  ; Return
 transfer_bare_device_failure
@@ -4344,8 +4344,8 @@ transfer_bare_device_failure
                     ldx #<screen_str_69F1 ; Draw 'BURN OUT' message record ($69F1)
                     ldy #>screen_str_69F1 ; High byte of $69F1
                     jsr draw_text_record ; Draw result text record
-                    lda #SoundEvent.TEXT_STREAM_C ; Event/sound code $0D
-                    sta zp_sound_trigger ; Store zp_sound_trigger = $0D
+                    lda #SoundEvent.TEXT_STREAM_C ; Queue SoundEvent.TEXT_STREAM_C ($0D) in slot 0.
+                    sta zp_sound_trigger
                     jsr play_transfer_result_animation ; Animate transfer result and deactivate target slot
                     rts                  ; Return
                     .bend
@@ -4467,11 +4467,11 @@ run_influence_transfer_sequence
                     sta $d015            ; Sprite display Enable = 0; Sprite display Enable
 transfer_round_retry
                     jsr clear_text_record_pointers ; Retry entry: clear text-record pointer tables $4400/$4500 ; x-ref: $22fc
-                    lda #SoundEvent.TRANSFER_RETRY ; Queue SoundEvent.TRANSFER_RETRY ($09).
-                    sta zp_sound_trigger_slot1 ; Store SoundEvent.TRANSFER_RETRY in slot 1.
+                    lda #SoundEvent.TRANSFER_RETRY ; Queue SoundEvent.TRANSFER_RETRY ($09) in slot 1.
+                    sta zp_sound_trigger_slot1
                     jsr overlay_title_screen ; Initialize overlay title-screen backdrop at $E010
-                    lda #SoundEvent.TIMEOUT ; Queue SoundEvent.TIMEOUT ($1B).
-                    sta zp_sound_trigger ; Store SoundEvent.TIMEOUT in slot 0.
+                    lda #SoundEvent.TIMEOUT ; Queue SoundEvent.TIMEOUT ($1B) in slot 0.
+                    sta zp_sound_trigger
                     jsr run_influence_transfer_loop ; Run Influence robot-transfer duel until completion
                     lda zp_result_head_color ; A = final selected/winning head color zp_result_head_color
                     cmp #$f8             ; Test for background/no-match result $F8
@@ -4479,8 +4479,8 @@ transfer_round_retry
                     ldx #<screen_str_69A4 ; Low byte of screen_str_69A4 no-match message record pointer
                     ldy #>screen_str_69A4 ; High byte of screen_str_69A4 no-match message record pointer
                     jsr draw_text_record ; Draw no-match message record screen_str_69A4
-                    lda #SoundEvent.TRANSFER_NO_MATCH ; Queue SoundEvent.TRANSFER_NO_MATCH ($0E).
-                    sta zp_sound_trigger ; Store SoundEvent.TRANSFER_NO_MATCH in slot 0.
+                    lda #SoundEvent.TRANSFER_NO_MATCH ; Queue SoundEvent.TRANSFER_NO_MATCH ($0E) in slot 0.
+                    sta zp_sound_trigger
                     lda #$40             ; 64-frame no-match animation count
                     sta zp_scratch_78    ; Store frame count zp_scratch_78 = $40
 miss_animation_loop lda #$00             ; Clear completion flag zp_completion_flag so the next duel runs ; x-ref: $22fa
@@ -4489,8 +4489,8 @@ miss_animation_loop lda #$00             ; Clear completion flag zp_completion_f
                     jsr delay_with_score_update ; Delay and apply pending score changes
                     ldx #<pattern_defs_6C6C ; Low byte of pattern_defs_6C6C pointer
                     ldy #>pattern_defs_6C6C ; High byte of pattern_defs_6C6C pointer
-                    stx zp_ptr_data_lo   ; Store pattern_defs_6C6C low byte in zp_ptr_data_lo
-                    sty zp_ptr_data_hi   ; Store pattern_defs_6C6C high byte in zp_ptr_data_hi
+                    stx zp_ptr_data_lo
+                    sty zp_ptr_data_hi
                     lda #$02             ; Animate two charset pattern records
                     jsr animate_charset_patterns ; Advance/redraw custom charset glyph frames
                     dec zp_scratch_78    ; Decrement no-match animation frame counter
@@ -4556,7 +4556,7 @@ l00                 cmp #$02             ; x-ref: $2326
                     jmp l10              ; State 3: fade background color shadow
 l01                 lda zp_background_color_shadow ; Trigger state: save current background color shadow in zp_flash_saved_bg_color ; x-ref: $2331
                     sta zp_flash_saved_bg_color
-                    lda #SoundEvent.FLASH_ATTACK_LOCKED ; Queue flash attack sound $84
+                    lda #SoundEvent.FLASH_ATTACK_LOCKED ; Queue SoundEvent.FLASH_ATTACK_LOCKED ($84) in slot 0.
                     sta zp_sound_trigger
                     ldx zp_robot_slot_count ; Scan robot slots zp_robot_slot_count-1 down to 1
                     dex
@@ -4645,7 +4645,7 @@ l09                 sta zp_destruction_counter ; x-ref: $23bc
                     ldy zp_scratch_0F
                     lda delta_tbl_6DEC,y ; Award robot-class score delta from delta_tbl_6DEC
                     jsr add_score_points
-                    lda #SoundEvent.ROBOT_DESTROYED ; Queue score/destruction sound $12
+                    lda #SoundEvent.ROBOT_DESTROYED ; Queue SoundEvent.ROBOT_DESTROYED ($12) in slot 0.
                     sta zp_sound_trigger
                     jmp l04              ; Continue scanning remaining slots
 l10                 dec zp_background_color_shadow ; State 3: fade background color shadow by 1 ; x-ref: $2333
@@ -4773,7 +4773,7 @@ l11                 iny                  ; Advance column and loop while Y < wid
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 check_map_line_blocked
                     .block
-                    lda zp_ptr_tmp_lo    ; If start (zp_ptr_tilemap_center_lo/$4D) equals target (zp_ptr_tmp_lo/$13), return clear ; x-ref: $1931
+                    lda zp_ptr_tmp_lo    ; If start (zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi) equals target (zp_ptr_tmp_lo/zp_ptr_tmp_hi), return clear ; x-ref: $1931
                     cmp zp_ptr_tilemap_center_lo
                     bne l00
                     lda zp_ptr_tmp_hi    ; Load target row zp_ptr_tmp_hi
@@ -5082,11 +5082,11 @@ smc_charset_glyph_dst_hi =*+$02          ; x-ref: $2648, $264f, $2653, $2657, $2
 ; MOBILE mode on the selected deck.
 ; 
 ; Inputs:  zp_viewport_tile_col/zp_viewport_tile_row = viewport tile column/row; zp_deck_index = current deck;
-;          zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 = 16-bit viewport X/Y origins (low 5 bits
+;          zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi = 16-bit viewport X/Y origins (low 5 bits
 ;          preserved); joystick port 2 via CIA1 PRA ($DC00).
 ; Outputs: zp_lift_entry = selected lift entry (1..31); zp_lift_shaft_group = shaft group;
 ;          zp_deck_index = selected deck; zp_deck_at_entry = deck at entry; zp_console_page_index = 1;
-;          zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 = viewport origins from selected entry;
+;          zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi = viewport origins from selected entry;
 ;          zp_player_mode = $80 (MOBILE mode); VIC-II sprite/display state restored.
 ; Side Effects: Queues sound/event $16 in zp_sound_trigger_slot1; patches SMC IRQ operands
 ;          smc_irq_stage1_d016_operand = $C0 (stage-1 $D016 base) and smc_irq_stage2_d018_operand = $21 (stage-2 $D018
@@ -5120,7 +5120,7 @@ lift_input_poll_loop
 lift_after_entry_move
                     lda zp_fire_state    ; Fire still released? Repeat lift movement loop; exit when fire is pressed ($00). ; x-ref: $26a0
                     bne lift_input_poll_loop
-                    ldy zp_lift_entry    ; Recompute 16-bit viewport Y origin zp_viewport_y_lo/$30 from selected entry row coordinate.
+                    ldy zp_lift_entry    ; Recompute 16-bit viewport Y origin zp_viewport_y_lo/zp_viewport_y_hi from selected entry row coordinate.
                     lda #$00
                     sta zp_ptr_work_hi
                     lda coord_tbl_6D26,y ; Load lift entry row coordinate (tiles, 4-tile aligned).
@@ -5137,9 +5137,9 @@ lift_after_entry_move
                     sta zp_ptr_work_lo
                     ldx zp_ptr_work_lo
                     ldy zp_ptr_work_hi
-                    stx zp_viewport_y_lo ; Store updated 16-bit viewport Y origin zp_viewport_y_lo/$30.
+                    stx zp_viewport_y_lo ; Store updated 16-bit viewport Y origin zp_viewport_y_lo/zp_viewport_y_hi.
                     sty zp_viewport_y_hi
-                    ldy zp_lift_entry    ; Recompute 16-bit viewport X origin zp_viewport_x_lo/$2E from selected entry column coordinate.
+                    ldy zp_lift_entry    ; Recompute 16-bit viewport X origin zp_viewport_x_lo/zp_viewport_x_hi from selected entry column coordinate.
                     lda #$00
                     sta zp_ptr_work_hi
                     lda coord_tbl_6D07,y ; Load lift entry column coordinate (tiles, 4-tile aligned).
@@ -5156,7 +5156,7 @@ lift_after_entry_move
                     sta zp_ptr_work_lo
                     ldx zp_ptr_work_lo
                     ldy zp_ptr_work_hi
-                    stx zp_viewport_x_lo ; Store updated 16-bit viewport X origin zp_viewport_x_lo/$2E.
+                    stx zp_viewport_x_lo ; Store updated 16-bit viewport X origin zp_viewport_x_lo/zp_viewport_x_hi.
                     sty zp_viewport_x_hi
                     jsr wait_for_fire_release ; Wait for fire button release after lift selection.
 lift_exit_to_mobile jsr enter_mobile_mode ; Enter MOBILE mode on the selected deck (sets zp_player_mode=$80 and draws MOBILE text). ; x-ref: $268b
@@ -5198,7 +5198,7 @@ advance_lift_entry_in_shaft
                     lda state_tbl_6CC8,y ; Same shaft: look up destination deck number
                     sty zp_lift_entry    ; Commit new lift entry index
                     sta zp_scratch_0F    ; Temporarily hold destination deck in zp_scratch_0F
-                    lda #SoundEvent.DECK_CHANGE ; Queue SoundEvent.DECK_CHANGE ($10) while remapping old deck.
+                    lda #SoundEvent.DECK_CHANGE ; Queue SoundEvent.DECK_CHANGE ($10) in slot 1.
                     sta zp_sound_trigger_slot1
                     jsr remap_deck_map_tiles ; Remap old deck's screen tile rectangle
                     lda zp_scratch_0F    ; Restore destination deck
@@ -6009,7 +6009,7 @@ build_text_record_pointers
                     ldx #<console_text_records ; Low byte of start pointer console_text_records ($C001). ; x-ref: $127f, $12c4, $14d6, $3734
                     ldy #>console_text_records ; High byte of start pointer console_text_records ($C0xx).
                     stx zp_ptr_data_lo   ; Initialize scan pointer zp_ptr_data_lo/zp_ptr_data_hi = $C001.
-                    sty zp_ptr_data_hi   ; Store scan pointer high byte in zp_ptr_data_hi.
+                    sty zp_ptr_data_hi
                     ldx #$00             ; X = record counter starting at 0.
                     ldy #$00             ; Y = 0 for (zp),Y scan.
 l00                 lda (zp_ptr_data_lo),y ; Read byte at scan pointer; bit 7 marks record start. ; x-ref: $2be5, $2c01
@@ -6017,7 +6017,7 @@ l00                 lda (zp_ptr_data_lo),y ; Read byte at scan pointer; bit 7 ma
                     clc                  ; Not record start: advance scan pointer low byte.
                     lda zp_ptr_data_lo
                     adc #$01
-                    sta zp_ptr_data_lo   ; Store incremented low byte in zp_ptr_data_lo.
+                    sta zp_ptr_data_lo
                     bcc l01              ; No carry: skip high-byte increment and keep scanning.
                     inc zp_ptr_data_hi
 l01                 jmp l00              ; Continue scanning for high-bit-set record marker. ; x-ref: $2be1
@@ -6091,7 +6091,7 @@ console_init_view   lda zp_console_state ; Clear bit 6 init request in zp_consol
                     sta zp_robot_type_index
                     ldx #<object_defs_6B89 ; Pointer low: object_defs_6B89 sprite records ($6B89).
                     ldy #>object_defs_6B89 ; Pointer high: $6B.
-                    stx zp_ptr_data_lo   ; Store record scan pointer in zp_ptr_data_lo/$1B.
+                    stx zp_ptr_data_lo
                     sty zp_ptr_data_hi
 sprite_record_loop  jsr apply_sprite_state_record ; Apply current 11-byte sprite state record to VIC-II. ; x-ref: $2c56
                     clc
@@ -6125,7 +6125,7 @@ selection_sprite_update
                     lda object_def_1_color ; Normal (unhighlighted) color $FF from object_def_1_color.
                     sta zp_sprite_color
                     jsr write_sprite_state ; Write unhighlighted sprite state back.
-                    lda #SoundEvent.SELECTION_MOVE ; Queue selection-move sound trigger $15 on slot 0.
+                    lda #SoundEvent.SELECTION_MOVE ; Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.
                     sta zp_sound_trigger
                     jmp selection_refresh_sprites ; Continue to refresh newly selected sprite.
 selection_move_up   lda zp_console_state ; Up pressed: load state and test lower clamp $81. ; x-ref: $2c67
@@ -6150,7 +6150,7 @@ selection_refresh_sprites
                     lda zp_console_state ; Strip bit 7 and keep selection index in low nibble.
                     and #ConsoleState.SELECTION_MASK
                     sta zp_console_state ; Store committed state 0-3.
-                    lda #SoundEvent.CONFIRM_EXIT ; Queue confirm/exit sound trigger $16 on slot 0.
+                    lda #SoundEvent.CONFIRM_EXIT ; Queue SoundEvent.CONFIRM_EXIT ($16) in slot 0.
                     sta zp_sound_trigger
 console_selection_rts
                     rts                  ; Return. ; x-ref: $2cae
@@ -6169,8 +6169,8 @@ console_exit_handler
                     lda zp_console_state ; Load current console state byte zp_console_state. ; x-ref: $2cc8, $3005, $3066
                     ora #ConsoleState.INIT_AND_SELECTOR ; Set bit 6 (transition) and bit 7 (exit requested).
                     sta zp_console_state ; Store updated console state back to zp_console_state.
-                    lda #SoundEvent.CONFIRM_EXIT ; Select sound trigger command $16.
-                    sta zp_sound_trigger ; Queue command in sound trigger slot 0 (zp_sound_trigger).
+                    lda #SoundEvent.CONFIRM_EXIT ; Queue SoundEvent.CONFIRM_EXIT ($16) in slot 0.
+                    sta zp_sound_trigger
                     rts                  ; Return to caller.
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -6234,7 +6234,7 @@ smc_console_page_jmp_target_hi =*+$02    ; x-ref: $2cea
 console_robot_select_handler
                     lda zp_joystick_y    ; x-ref: $2ced, $6beb
                     beq b_2D1C           ; No vertical input: keep current selection.
-                    lda #SoundEvent.SELECTION_MOVE ; Queue sound trigger $15 on selection change.
+                    lda #SoundEvent.SELECTION_MOVE ; Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.
                     sta zp_sound_trigger
                     lda zp_joystick_y
                     bmi b_2D0E           ; Negative axis (up): decrement selection with wrap.
@@ -6260,7 +6260,7 @@ b_2D1C              jsr draw_robot_portrait_sprites ; Redraw selected droid spri
                     beq r_2D33
                     lda #$02             ; Set console page zp_console_page_index = 2.
                     sta zp_console_page_index
-                    lda #SoundEvent.SELECTION_MOVE ; Queue sound trigger $15 for page change.
+                    lda #SoundEvent.SELECTION_MOVE ; Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.
                     sta zp_sound_trigger
 r_2D33              rts                  ; x-ref: $2d29, $2d49, $2d6e
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -6297,7 +6297,7 @@ console_more_prompt_handler
                     jsr draw_text_record ; Draw 'MORE...' prompt text record ($6C08)
                     lda zp_joystick_x    ; Check horizontal joystick input for page advance
                     beq r_2D33           ; No horizontal input: return via shared RTS $2D33
-                    lda #SoundEvent.SELECTION_MOVE ; Queue page-change sound trigger $15
+                    lda #SoundEvent.SELECTION_MOVE ; Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.
                     sta zp_sound_trigger
                     ldx #<screen_str_69E4
                     ldy #>screen_str_69E4
@@ -6328,9 +6328,9 @@ console_ack_handler .block
                     ora zp_joystick_y    ; OR in joystick direction input zp_joystick_y.
                     beq r_2D33           ; No input: return immediately via shared RTS at $2D33.
                     lda #$00             ; Input detected: reset console page zp_console_page_index to 0.
-                    sta zp_console_page_index ; Store page 0 in zp_console_page_index.
-                    lda #SoundEvent.SELECTION_MOVE ; Select sound trigger command $15.
-                    sta zp_sound_trigger ; Queue command in sound trigger slot 0 (zp_sound_trigger).
+                    sta zp_console_page_index
+                    lda #SoundEvent.SELECTION_MOVE ; Queue SoundEvent.SELECTION_MOVE ($15) in slot 0.
+                    sta zp_sound_trigger
                     rts                  ; Return to caller.
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -6566,8 +6566,8 @@ l00                 lda zp_frame_counter ; Tile $14 recharge branch. ; x-ref: $2
                     inc robot_slot_energy ; Increment player energy robot_slot_energy.
                     lda #$05             ; Recharge cost delta = 5 points.
                     jsr subtract_score_points ; Debit 5 points via subtract_score_points.
-                    lda #SoundEvent.RECHARGE ; Queue recharge sound trigger $14.
-                    sta zp_sound_trigger ; Store sound trigger in zp_sound_trigger.
+                    lda #SoundEvent.RECHARGE ; Queue SoundEvent.RECHARGE ($14) in slot 0.
+                    sta zp_sound_trigger
 l01                 lda #$05             ; Reset tile safety timer zp_console_state to 5. ; x-ref: $2e83, $2e8b, $2e8f, $2e9a, $2ea1, ...
                     sta zp_console_state ; Store timer value 5.
                     rts                  ; Return to main loop.
@@ -6944,7 +6944,7 @@ b_30C2              lda zp_ptr_work_lo   ; Patch STA $D940,Y operand low byte ($
                     sta smc_color_row_ptr_hi
 b_30CC              ldy #$00             ; Fetch next RLE token byte from map stream (zp_ptr_data_lo). ; x-ref: $3144
                     lda (zp_ptr_data_lo),y
-                    sta zp_scratch_56    ; Store raw tile byte in zp_scratch_56.
+                    sta zp_scratch_56
                     bpl b_30E7           ; Bit 7 clear -> single-tile run: zp_scratch_57 = 1, advance stream by 1.
                     iny                  ; Bit 7 set -> read repeat count into zp_scratch_57, advance stream by 2.
                     lda (zp_ptr_data_lo),y
@@ -7198,7 +7198,7 @@ l06                 lda zp_joystick_x    ; Mode 2: direction pressed restarts we
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 check_entity_in_view_bounds
                     .block
-                    lda zp_entity_x_lo   ; Compute 16-bit X delta: entity X zp_entity_x_lo/$42 - reference X zp_viewport_x_lo/$2E. ; x-ref: $1801, $1856, $18cd
+                    lda zp_entity_x_lo   ; Compute 16-bit X delta: entity X zp_entity_x_lo/zp_entity_x_hi - reference X zp_viewport_x_lo/zp_viewport_x_hi. ; x-ref: $1801, $1856, $18cd
                     sec
                     sbc zp_viewport_x_lo ; Subtract reference X low byte; save partial low byte on stack.
                     pha
@@ -7206,7 +7206,7 @@ check_entity_in_view_bounds
                     sbc zp_viewport_x_hi
                     sta zp_rel_x_hi      ; Store X delta high byte.
                     pla
-                    clc                  ; Add +$10 X bias to 16-bit delta -> zp_rel_x_lo/$3E.
+                    clc                  ; Add +$10 X bias to 16-bit delta -> zp_rel_x_lo/zp_rel_x_hi.
                     adc #$10
                     sta zp_rel_x_lo      ; Store biased relative X low byte.
                     lda zp_rel_x_hi      ; Load X delta high byte for range check.
@@ -7223,7 +7223,7 @@ check_entity_in_view_bounds
 l00                 lda zp_rel_x_lo      ; X high byte $FF: require low >= $C0 (-64..-1) to accept. ; x-ref: $323a
                     cmp #$c0
                     bcc l04
-l01                 lda zp_entity_y_lo   ; X axis accepted; compute Y delta: entity Y zp_entity_y_lo/$44 - reference Y zp_viewport_y_lo/$30. ; x-ref: $3236, $3244
+l01                 lda zp_entity_y_lo   ; X axis accepted; compute Y delta: entity Y zp_entity_y_lo/zp_entity_y_hi - reference Y zp_viewport_y_lo/zp_viewport_y_hi. ; x-ref: $3236, $3244
                     sec                  ; Subtract reference Y low byte; save partial low byte on stack.
                     sbc zp_viewport_y_lo
                     pha
@@ -7231,7 +7231,7 @@ l01                 lda zp_entity_y_lo   ; X axis accepted; compute Y delta: ent
                     sbc zp_viewport_y_hi
                     sta zp_rel_y_hi      ; Store Y delta high byte.
                     pla
-                    clc                  ; Add +$20 Y bias to 16-bit delta -> zp_rel_y_lo/$40.
+                    clc                  ; Add +$20 Y bias to 16-bit delta -> zp_rel_y_lo/zp_rel_y_hi.
                     adc #$20
                     sta zp_rel_y_lo      ; Store biased relative Y low byte.
                     lda zp_rel_y_hi      ; Load Y delta high byte for range check.
@@ -7652,7 +7652,7 @@ l03                 rts                  ; x-ref: $34a8, $34ac
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Initialize new robot slot X=zp_robot_slot_count from source slot Y=zp_scratch_10: derive X/Y velocities by shifting normalized map-ray step words (zp_map_step_col_hi:zp_map_step_col_lo and zp_map_step_row_hi:zp_map_step_row_lo) right by 5, copy 16-bit position fields (robot_slot_pos_x_hi/robot_slot_pos_x_lo and robot_slot_y_hi/robot_slot_y_lo), set source-slot timers robot_slot_cooldown_timer,y and robot_slot_freeze_timer,y, set zp_sound_trigger_slot1 = zp_scratch_0F + 1, select sprite frame pointer robot_slot_sprite_frame,x from sprite_ptr_tbl_6E4C using locomotion stat and velocity ratio/sign, then negate both new-slot velocity components.
 ; 
-; Inputs:  zp_robot_slot_count = destination robot slot; zp_scratch_10 = source/template robot slot; zp_scratch_0F = locomotion stat (from robot_stat_ea80); zp_map_step_col_lo/$5F, zp_map_step_row_lo/$61 = normalized line-probe step fractions; source slot arrays robot_slot_type,y, robot_slot_pos_x_lo-$03E0,y.
+; Inputs:  zp_robot_slot_count = destination robot slot; zp_scratch_10 = source/template robot slot; zp_scratch_0F = locomotion stat (from robot_stat_ea80); zp_map_step_col_lo/zp_map_step_col_hi, zp_map_step_row_lo/zp_map_step_row_hi = normalized line-probe step fractions; source slot arrays robot_slot_type,y, robot_slot_pos_x_lo-$03E0,y.
 ; Outputs: New slot: robot_slot_vel_x,x/robot_slot_vel_y,x = negated X/Y velocities; robot_slot_pos_x_lo-$03E0,x = copied 16-bit position; robot_slot_sprite_frame,x = sprite frame pointer. Source slot: robot_slot_cooldown_timer,y = $1A - robot_slot_type,y; robot_slot_freeze_timer,y = random timer. zp_sound_trigger_slot1 = zp_scratch_0F + 1; zp_ptr_data_lo/zp_ptr_data_hi scratch.
 ; Side Effects: Reads SID oscillator 3 noise ($D41B) for robot_slot_freeze_timer,y; modifies source-slot timer fields and zp_sound_trigger_slot1; clobbers A, Y, and flags (X preserved).
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -7785,7 +7785,7 @@ l00                 lda char_color_table_base,y ; Load table entry ; x-ref: $358
 ; 
 ; Inputs:  zp_deck_index = deck number (0..15) selecting the compressed stream from
 ; deck_map_ptr_lo/hi; tile templates at $E800-$E9FF.
-; Outputs: 16 KB tile map $8000-$BFFF filled with 4x4 tile blocks; zp_ptr_data_lo/$1B
+; Outputs: 16 KB tile map $8000-$BFFF filled with 4x4 tile blocks; zp_ptr_data_lo/zp_ptr_data_hi
 ;          advanced past the deck stream; zp_ptr_work_lo/zp_ptr_work_hi running map pointer;
 ;          zp_scratch_56/zp_scratch_57 = descriptor + repeat count; zp_ptr_tmp_lo-$15 scratch.
 ; Side Effects: Overwrites $8000-$BFFF map workspace; clobbers A, X, Y, flags.
@@ -8104,8 +8104,8 @@ display_transfer_robot_panels
                     sta zp_robot_type_index ; Select player droid type for unit info/portrait routines
                     jsr draw_unit_type_info ; Draw player droid unit-type line and class name
                     jsr draw_robot_portrait_sprites ; Draw player droid portrait using sprites 0-7
-                    lda #SoundEvent.TEXT_STREAM_A ; Event/sound code $0B for player panel stream
-                    sta zp_sound_trigger ; zp_sound_trigger = $0B
+                    lda #SoundEvent.TEXT_STREAM_A ; Queue SoundEvent.TEXT_STREAM_A ($0B) in slot 0.
+                    sta zp_sound_trigger
                     ldx #<screen_str_6DB5 ; Stream pointer zp_ptr_data_lo/zp_ptr_data_hi = screen_str_6DB5 (player panel messages)
                     ldy #>screen_str_6DB5 ; High byte of screen_str_6DB5
                     stx zp_ptr_data_lo   ; Store stream low byte in zp_ptr_data_lo
@@ -8118,8 +8118,8 @@ display_transfer_robot_panels
                     sta zp_robot_type_index ; Select target droid type for unit info/portrait routines
                     jsr draw_unit_type_info ; Draw target droid unit-type line and class name
                     jsr draw_robot_portrait_sprites ; Draw target droid portrait using sprites 0-7
-                    lda #SoundEvent.TEXT_STREAM_B ; Event/sound code $0C for target panel stream
-                    sta zp_sound_trigger ; zp_sound_trigger = $0C
+                    lda #SoundEvent.TEXT_STREAM_B ; Queue SoundEvent.TEXT_STREAM_B ($0C) in slot 0.
+                    sta zp_sound_trigger
                     ldx #<screen_str_6DBF ; Stream pointer zp_ptr_data_lo/zp_ptr_data_hi = screen_str_6DBF (target panel messages)
                     ldy #>screen_str_6DBF ; High byte of screen_str_6DBF
                     stx zp_ptr_data_lo   ; Store stream low byte in zp_ptr_data_lo
@@ -8194,8 +8194,8 @@ static_fill_page_check
                     cmp #$4c
                     bcc static_noise_fill_loop
                     sta zp_frame_counter ; Seed frame/shake counter zp_frame_counter = $4C
-                    lda #SoundEvent.STATIC_SHAKE
-                    sta zp_sound_trigger ; Queue SoundEvent.STATIC_SHAKE ($0F).
+                    lda #SoundEvent.STATIC_SHAKE ; Queue SoundEvent.STATIC_SHAKE ($0F) in slot 0.
+                    sta zp_sound_trigger
 glyph_shake_loop    jsr update_animated_glyph_frames ; Animate custom glyph frames; zp_frame_counter bit 0 gates to even frames ; x-ref: $37d9
                     inc zp_frame_counter ; Advance frame counter; exit at $80 after 52 frames
                     bmi transmission_message_setup
@@ -8222,8 +8222,8 @@ transmission_message_setup
                     ldx #<screen_str_6E3F
                     ldy #>screen_str_6E3F
                     jsr draw_text_record ; Draw 'TERMINATED' record screen_str_6E3F (row 22, col 14)
-                    lda #SoundEvent.TRANSMISSION_TERMINATED
-                    sta zp_sound_trigger ; Queue SoundEvent.TRANSMISSION_TERMINATED ($05).
+                    lda #SoundEvent.TRANSMISSION_TERMINATED ; Queue SoundEvent.TRANSMISSION_TERMINATED ($05) in slot 0.
+                    sta zp_sound_trigger
                     lda #$58
                     sta zp_scratch_78    ; Hold counter zp_scratch_78 = $58 (88 passes)
 transmission_hold_loop
@@ -8297,8 +8297,8 @@ enter_mobile_mode   lda #$08             ; Set transition/status timer zp_mode_h
 ; horizontal and vertical velocities, then derive 3-bit fine-scroll complements.
 ; 
 ; Inputs:  zp_vel_x_hi = signed X velocity; zp_vel_y_hi = signed Y velocity;
-;          zp_viewport_x_lo/$2E = 16-bit X origin; zp_viewport_y_lo/$30 = 16-bit Y origin
-; Outputs: zp_viewport_x_lo/$2E and zp_viewport_y_lo/$30 updated (origin -= sign_extend(velocity));
+;          zp_viewport_x_lo/zp_viewport_x_hi = 16-bit X origin; zp_viewport_y_lo/zp_viewport_y_hi = 16-bit Y origin
+; Outputs: zp_viewport_x_lo/zp_viewport_x_hi and zp_viewport_y_lo/zp_viewport_y_hi updated (origin -= sign_extend(velocity));
 ;          zp_vic_x_scroll = (8 - low3(zp_viewport_x_lo)) & 7; zp_vic_y_scroll = (8 - low3(zp_viewport_y_lo)) & 7
 ; Side Effects: None; clobbers A and flags
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -8470,11 +8470,11 @@ rotate_pattern_glyph_blocks_rts
 ; SMC-patched row pointers. Rows with index >= 64 or bit 7 set are blanked.
 ; Finally sample the tile at the viewport center (column+19, row+8).
 ; 
-; Inputs:  zp_viewport_x_lo/$2E = viewport X origin (pixels); zp_viewport_y_lo/$30 = viewport Y
+; Inputs:  zp_viewport_x_lo/zp_viewport_x_hi = viewport X origin (pixels); zp_viewport_y_lo/zp_viewport_y_hi = viewport Y
 ;          origin (pixels); tile map $8000-$BFFF; color table char_color_table_base ($0800)
 ; Outputs: Screen text rows 8-24 ($4940-$4BE6, 39 columns/row) and color RAM
 ;          rows 8-24 ($D940-$DBE6); zp_viewport_tile_col/zp_viewport_tile_row = top-left tile column/row;
-;          zp_ptr_tilemap_center_lo/$4D = center map pointer; zp_center_tile_id = center tile ID;
+;          zp_ptr_tilemap_center_lo/zp_ptr_tilemap_center_hi = center map pointer; zp_center_tile_id = center tile ID;
 ;          SMC operands smc_tilemap_row_ld_lo/smc_tilemap_row_ld_hi and smc_color_row_st_lo/smc_color_row_st_hi patched per row
 ; Side Effects: Writes screen and color RAM; blanks rows outside the 64-row map;
 ;          clobbers A, X, Y and flags
@@ -8597,7 +8597,7 @@ l14                 lda zp_viewport_tile_row ; Tail: build pointer to map cell a
                     sta zp_ptr_tilemap_center_lo ; Set center map pointer low byte zp_ptr_tilemap_center_lo.
                     ldy #$00             ; Read center map tile via (zp_ptr_tilemap_center_lo),Y.
                     lda (zp_ptr_tilemap_center_lo),y
-                    sta zp_center_tile_id ; Store center tile ID in zp_center_tile_id.
+                    sta zp_center_tile_id
                     rts                  ; RTS.
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -8605,10 +8605,10 @@ l14                 lda zp_viewport_tile_row ; Tail: build pointer to map cell a
 ; applying acceleration, friction, and symmetric speed clamping.
 ; 
 ; Inputs:  zp_joystick_x/zp_joystick_y = horizontal/vertical joystick direction (-1, 0, +1);
-;          zp_vel_x_lo/$29 and zp_vel_y_lo/$2B = current signed 16-bit X/Y velocities;
-;          zp_vel_friction_pos/$35/$37/$38 = acceleration/friction fixed-point deltas;
-;          zp_vel_limit_pos/$39 = symmetric positive/negative velocity clamp limits.
-; Outputs: zp_vel_x_lo/$29 and zp_vel_y_lo/$2B = updated, clamped X/Y velocities;
+;          zp_vel_x_lo/zp_vel_x_hi and zp_vel_y_lo/zp_vel_y_hi = current signed 16-bit X/Y velocities;
+;          zp_vel_friction_pos/zp_vel_accel_pos/zp_vel_friction_neg/zp_vel_accel_neg = acceleration/friction fixed-point deltas;
+;          zp_vel_limit_pos/zp_vel_limit_neg = symmetric positive/negative velocity clamp limits.
+; Outputs: zp_vel_x_lo/zp_vel_x_hi and zp_vel_y_lo/zp_vel_y_hi = updated, clamped X/Y velocities;
 ;          A and flags clobbered.
 ; Side Effects: None (zero-page state only).
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -8742,7 +8742,7 @@ l13                 rts                  ; Return with updated, clamped X/Y velo
 ;          X = destination block index (destination address = $4000 + X*64);
 ;          source block byte $3F bit 7 = 0 hires (1bpp), 1 multicolor (2bpp).
 ; Outputs: 63-byte horizontally mirrored bitmap at destination block; byte $3F not
-;          copied; zp_ptr_data_lo/$1B = source block pointer; SMC STA operands at $3B38 and
+;          copied; zp_ptr_data_lo/zp_ptr_data_hi = source block pointer; SMC STA operands at $3B38 and
 ;          $3B68 point to destination block; A/X/Y/flags clobbered.
 ; Side Effects: Self-modifies operands at $3B39/$3B3A and $3B69/$3B6A; writes the
 ;          $4000 pattern bank; no hardware register changes.
@@ -8752,13 +8752,13 @@ mirror_sprite_block_horizontal
                     ldy #$00             ; Y=0: clear source pointer low and SMC destination operand low byte. ; x-ref: $366d
                     sty zp_ptr_data_lo   ; Source pointer low byte zp_ptr_data_lo = 0.
                     sty smc_mirror_dst_lo ; SMC destination operand low byte smc_mirror_dst_lo = 0 (STA at $3B68).
-                    sec                  ; Compute source pointer zp_ptr_data_lo/$1B = $4000 + A*64.
+                    sec                  ; Compute source pointer zp_ptr_data_lo/zp_ptr_data_hi = $4000 + A*64.
                     ror a                ; Rotate A twice into block pointer offset (A*64).
                     ror zp_ptr_data_lo
                     lsr a
                     ror zp_ptr_data_lo
                     sta zp_ptr_data_hi
-                    txa                  ; Compute destination pointer smc_mirror_dst_lo/$3B6A = $4000 + X*64.
+                    txa                  ; Compute destination pointer smc_mirror_dst_lo/smc_mirror_dst_hi = $4000 + X*64.
                     sec
                     ror a
                     ror smc_mirror_dst_lo
@@ -8896,7 +8896,7 @@ pause_animate_loop  lda #$bf             ; Pause animation/maintenance loop ; x-
                     jsr update_animated_glyph_frames ; Advance animated glyph frames
                     ldx #<pattern_defs_6C28 ; X/Y = pointer to pattern_defs_6C28
                     ldy #>pattern_defs_6C28
-                    stx zp_ptr_data_lo   ; Set pattern pointer zp_ptr_data_lo/$1B = pattern_defs_6C28
+                    stx zp_ptr_data_lo   ; Set pattern pointer zp_ptr_data_lo/zp_ptr_data_hi = pattern_defs_6C28
                     sty zp_ptr_data_hi
                     lda #$02             ; Animation mode 2
                     jsr animate_charset_patterns ; Advance charset pattern animation
@@ -8939,15 +8939,15 @@ pause_wait_resume_release
 ; Following bytes with bit 7 clear are glyph codes (0..$7F) drawn to consecutive
 ; destinations via zp_ptr_work_lo/zp_ptr_work_hi (two rows $100 apart, wide codes $3A-$59 expand
 ; to two columns). A byte with bit 7 set at cursor index >=4 (after at least one
-; glyph) acts as record separator: the source pointer zp_ptr_data_lo/$1B is advanced past
+; glyph) acts as record separator: the source pointer zp_ptr_data_lo/zp_ptr_data_hi is advanced past
 ; it and the routine returns with zp_completion_flag unchanged so the caller can decode the
 ; next record. A high-bit byte as the first data byte (cursor index <4) or
 ; cursor overflow to bit 7 increments zp_completion_flag and returns, signalling end of the
 ; stream.
 ; 
-; Inputs:  zp_ptr_data_lo/$1B = pointer to encoded screen-text record (header + glyphs)
+; Inputs:  zp_ptr_data_lo/zp_ptr_data_hi = pointer to encoded screen-text record (header + glyphs)
 ; Outputs: Glyphs written to paged destination buffer; zp_ptr_work_lo/zp_ptr_work_hi = current destination
-;          pointer; zp_text_record_index = stream cursor; zp_text_glyph_code = glyph scratch; zp_ptr_data_lo/$1B
+;          pointer; zp_text_record_index = stream cursor; zp_text_glyph_code = glyph scratch; zp_ptr_data_lo/zp_ptr_data_hi
 ;          advanced past separator when record continues; zp_completion_flag incremented at
 ;          end-of-stream; A/X/Y/flags clobbered
 ; Side Effects: Writes destination pages $80-$BF via draw_screen_glyph_paged (two rows per
@@ -8997,7 +8997,7 @@ screen_record_end_stream
 ; 
 ; Inputs:  zp_text_glyph_code = glyph code;
 ;          zp_ptr_work_lo/zp_ptr_work_hi = pointer to destination cell on first row.
-; Outputs: Normal glyph at (zp_ptr_work_lo/$1D) and base|$80 at +$100; wide codes $3A-$59
+; Outputs: Normal glyph at (zp_ptr_work_lo/zp_ptr_work_hi) and base|$80 at +$100; wide codes $3A-$59
 ;          also write right-half code+$20 at ptr+1 and ptr+1+$100; pointer advanced
 ;          by 1 (or 2) columns; A/Y/flags clobbered.
 ; Side Effects: Writes two (or four) destination-buffer bytes; no hardware changes.
@@ -9034,7 +9034,7 @@ l00                 rts                  ; Return. ; x-ref: $3c62, $3c66
 ;          robot_id_bcd_suffix; zp_sprite_index = destination row/block index.
 ; Outputs: 24-byte pattern at $5212 + zp_sprite_index*64 receives three 8-byte digit planes
 ;          at stride 3; SMC operands at $3CA1/$3CA2, $3CC9/$3CCA and $3CEF/$3CF0
-;          patched to sprite_patterns+digit offset; zp_ptr_work_lo/$1D updated;
+;          patched to sprite_patterns+digit offset; zp_ptr_work_lo/zp_ptr_work_hi updated;
 ;          A/X/Y/flags clobbered.
 ; Side Effects: Self-modifies three LDA absolute,Y operands; writes the $4000 VIC
 ;          pattern RAM bank; no hardware register changes.
@@ -9050,7 +9050,7 @@ draw_robot_id_digits
                     lda #>sprite_patterns ; Load high byte of sprite_patterns base.
                     adc #$00             ; Add carry from low-byte addition.
                     sta smc_robot_id_hundreds_ld_hi ; Patch LDA absolute,Y high operand byte at $3CA2.
-                    lda #$48             ; Compute destination pointer zp_ptr_work_lo/$1D = $5212 + zp_sprite_index*64.
+                    lda #$48             ; Compute destination pointer zp_ptr_work_lo/zp_ptr_work_hi = $5212 + zp_sprite_index*64.
                     sta zp_ptr_work_lo
                     lda zp_sprite_index  ; Load destination row index zp_sprite_index.
                     clc
@@ -9141,7 +9141,7 @@ update_robot_sprite_animations
                     .block
                     ldx zp_robot_slot_count ; Start with slot index = zp_robot_slot_count - 1 ; x-ref: $1336, $1411, $3bd2
                     dex                  ; X = last entity slot index
-                    stx zp_scratch_10    ; Store loop index in zp_scratch_10
+                    stx zp_scratch_10
 l00                 ldx zp_scratch_10    ; Fetch current entity slot index ; x-ref: $3de2
                     lda robot_slot_energy,x ; Skip slot if energy/active byte robot_slot_energy,x is zero
                     bne l01
@@ -9269,8 +9269,8 @@ l06                 lda zp_player_mode   ; After slot loop: check game-mode flag
 l07                 lda zp_frame_counter ; Every 32 frames latch zp_sound_trigger_slot1 = $08 alert ; x-ref: $3e1e
                     and #$1f             ; Mask frame counter to low 5 bits
                     bne l08              ; Nonzero -> return
-                    lda #SoundEvent.LOW_ENERGY_ALERT_B ; Set low-energy alert/status code $08
-                    sta zp_sound_trigger_slot1 ; Store alert code in zp_sound_trigger_slot1
+                    lda #SoundEvent.LOW_ENERGY_ALERT_B ; Queue SoundEvent.LOW_ENERGY_ALERT_B ($08) in slot 1.
+                    sta zp_sound_trigger_slot1
 l08                 rts                  ; x-ref: $3dff
 l09                 lda #$f1             ; Normal energy: sprite 7 color $F1 ; x-ref: $3dee
                     sta $d02e            ; Set VIC-II Sprite 7 Color; Sprite 7 Color
@@ -9289,8 +9289,8 @@ l11                 lda palette_entry_06_attract_color ; Idle attract color from
                     lda zp_frame_counter ; Every 8 frames latch zp_sound_trigger = $1C
                     and #$07
                     bne l12              ; Nonzero low bits -> return
-                    lda #SoundEvent.ENERGY_BLINK ; Queue SoundEvent.ENERGY_BLINK ($1C).
-                    sta zp_sound_trigger ; Store SoundEvent.ENERGY_BLINK in slot 0.
+                    lda #SoundEvent.ENERGY_BLINK ; Queue SoundEvent.ENERGY_BLINK ($1C) in slot 0.
+                    sta zp_sound_trigger
 l12                 rts                  ; Return ; x-ref: $3e2b
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -9359,8 +9359,8 @@ alarm_phase_check   lda zp_frame_counter ; Non-16th frame path: check alarm phas
                     lda zp_sound_active_id_1 ; Load slot-1 active sound ID for event-busy check
                     ora zp_sound_trigger_slot1 ; Combine with pending event/sound code zp_sound_trigger_slot1
                     bne energy_tick_rts  ; Event already pending -> return
-                    lda #SoundEvent.LOW_ENERGY_ALERT_A ; Latch event/sound code $18
-                    sta zp_sound_trigger_slot1 ; Store $18 in zp_sound_trigger_slot1
+                    lda #SoundEvent.LOW_ENERGY_ALERT_A ; Queue SoundEvent.LOW_ENERGY_ALERT_A ($18) in slot 1.
+                    sta zp_sound_trigger_slot1
                     rts                  ; Return
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -9368,7 +9368,7 @@ alarm_phase_check   lda zp_frame_counter ; Non-16th frame path: check alarm phas
 ; state block zp_sprite_index..zp_sprite_pointer, then program the VIC-II sprite registers and the
 ; $020D per-sprite table byte via write_sprite_state.
 ; 
-; Inputs:  zp_ptr_data_lo/$1B = pointer to 11-byte sprite state record: [0]=sprite index zp_sprite_index,
+; Inputs:  zp_ptr_data_lo/zp_ptr_data_hi = pointer to 11-byte sprite state record: [0]=sprite index zp_sprite_index,
 ;          [1]=X zp_sprite_x_lo, [2]=X MSB zp_sprite_x_hi, [3]=Y zp_sprite_y, [4]=enable zp_sprite_enable_mask,
 ;          [5]=Y-expand zp_sprite_y_expand_mask, [6]=priority zp_sprite_priority_mask, [7]=multicolor zp_sprite_multicolor_mask,
 ;          [8]=X-expand zp_sprite_x_expand_mask, [9]=color zp_sprite_color, [10]=per-sprite byte zp_sprite_pointer
@@ -9377,7 +9377,7 @@ alarm_phase_check   lda zp_frame_counter ; Non-16th frame path: check alarm phas
 ;          $D017, $D01B, $D01C, $D01D, $D027+index) and $020D+index; Y=2*sprite
 ;          index on return; A/flags clobbered
 ; Side Effects: Writes VIC-II sprite registers and $020D table; called once or in a loop that
-;          advances zp_ptr_data_lo/$1B by 11 bytes per record
+;          advances zp_ptr_data_lo/zp_ptr_data_hi by 11 bytes per record
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 apply_sprite_state_record
                     .block

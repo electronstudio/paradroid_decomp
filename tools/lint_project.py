@@ -23,6 +23,21 @@ PACKED_PROJECT_SHA256 = "053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7f
 GOLDEN_SHA256 = "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
 GOLDEN_LEN = 43777
 EXPECTED_ENUMS = {"ConsoleState", "KeyCode", "PlayerMode", "SoundCommand", "SoundEvent", "VicLayout"}
+MIN_ANNOTATION_COUNTS = {
+    "scope": 170,
+    "enum_usage": 87,
+    "immediate_format": 278,
+    "operand_offset": 10,
+}
+MIN_LINE_COMMENTS = 650
+MIN_SIDE_COMMENTS = 4300
+# Comments at the midpoint of the split tables break R2000's auto-pairing.
+# Base screen_row_base_hi/lo midpoint $0D14 = file offset 0x0513;
+# Region 1 deck_map_ptr_lo/hi midpoint $F110 = file offset 0x890F.
+FORBIDDEN_COMMENT_OFFSETS = {
+    0x0513: "screen_row_base_hi/lo midpoint ($0D14)",
+    0x890F: "deck_map_ptr_lo/hi midpoint ($F110)",
+}
 EXPECTED_EXTERNAL = [
     (17407, 18686, 0x4C00, 0x50FF),
     (19455, 24830, 0x5400, 0x68FF),
@@ -76,6 +91,9 @@ def main() -> int:
     project = json.loads(UNPACKED_PROJECT.read_text())
     check(project.get("version") == 2, "project format version 2")
     check(project.get("origin") == 2049, "project origin = $0801")
+    description = project.get("settings", {}).get("description", "")
+    check(bool(description.strip()) and "Paradroid" in description,
+          "project settings description is populated")
     check(len(gzip.decompress(base64.b64decode(project["raw_data_base64"]))) == GOLDEN_LEN,
           "project raw_data length = 43777")
     project_raw = gzip.decompress(base64.b64decode(project["raw_data_base64"]))
@@ -121,17 +139,22 @@ def main() -> int:
                     side_comments += 1
                 for m in OLD_AUTO_NAME_RE.findall(value):
                     stale_tokens[m] += 1
-    check(counts.get("scope", 0) == 170, f"scope annotations = {counts.get('scope', 0)} (expected 170)")
-    check(counts.get("enum_usage", 0) == 87,
-          f"enum_usage annotations = {counts.get('enum_usage', 0)} (expected 87)")
-    check(counts.get("immediate_format", 0) == 278,
-          f"immediate_format annotations = {counts.get('immediate_format', 0)} (expected 278)")
-    check(counts.get("operand_offset", 0) == 10,
-          f"operand_offset annotations = {counts.get('operand_offset', 0)} (expected 10)")
-    check(line_comments == 695, f"line comments = {line_comments} (expected 695)")
-    check(side_comments == 4481, f"side comments = {side_comments} (expected 4481)")
+    for key, minimum in MIN_ANNOTATION_COUNTS.items():
+        actual = counts.get(key, 0)
+        check(actual >= minimum, f"{key} annotations = {actual} (minimum {minimum})")
+    check(line_comments >= MIN_LINE_COMMENTS,
+          f"line comments = {line_comments} (minimum {MIN_LINE_COMMENTS})")
+    check(side_comments >= MIN_SIDE_COMMENTS,
+          f"side comments = {side_comments} (minimum {MIN_SIDE_COMMENTS})")
     check(not stale_tokens,
           f"no stale pre-rename Auto tokens in comments ({dict(stale_tokens)})")
+    for offset, label in FORBIDDEN_COMMENT_OFFSETS.items():
+        ann = annotations.get(f"@{offset:04x}", {})
+        has_comment = any(
+            isinstance(ann.get(k), str) and ann.get(k)
+            for k in ("user_line_comment", "user_side_comment")
+        )
+        check(not has_comment, f"no comment at split-table midpoint: {label}")
 
     labels = project.get("labels", {})
     label_names = {

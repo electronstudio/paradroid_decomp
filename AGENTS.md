@@ -20,16 +20,24 @@ Current state as of 2026-12-29:
   an image byte-identical to the VICE golden image.
 - A separate unpacked project has been analyzed and saved at
   `bin/paradroid_unpacked.regen2000proj` (SHA-256
-  `14166e2603f8692f610baf880024b054aec2a8cd3d5d1ddacb2b6a72e8712265`).
-- **Step 3 (full analysis) is complete:** 0 `Undefined` blocks, 103 classified blocks,
+  `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`).
+- **Step 3 (full analysis) is complete:** 0 `Undefined` blocks, classified blocks,
   3 relocated Address Regions, 889 User labels, 5,176 comments (695 line, 4,481 side),
   and **0 analyzable Auto labels remaining** (only allowed `b_`/`j_`/`r_` auto labels
   remain). All 188 Wave-2B routine entry points plus 7 Wave-2A anchors are documented.
 - **Step 4 baseline is complete:** `build/paradroid.asm` exports and assembles to
   `build/paradroid.prg`; payload is byte-identical to the golden image, and
   `regenerator2000 --verify` passes with both 64tass and ca65 (43,777 bytes).
-- Remaining work: Step 5 source structuring/readability (optional polish), Step 6
-  runnable unpacked D64 loader/packaging, Step 7 final verification/handoff.
+- **Step 5 (source structuring/readability) is complete:** 170/195 routines wrapped
+  in lexical scopes, 3 project enums with 55 immediate-usage annotations, all 3,576
+  stale pre-rename Auto names in comments replaced with current labels, and 3 large
+  graphics assets converted to External File includes (sprites `$4C00-$50FF`,
+  `$5400-$68FF`; merged charset `$7000-$7FFF`). Roundtrip parity and golden SHA-256
+  still hold. 25 routines remain unscoped because other routines reference labels
+  inside them (R2000's 64tass/ca65 scope export cannot keep those cross-scope refs
+  assembling).
+- Remaining work: Step 6 runnable unpacked D64 loader/packaging, Step 7 final
+  verification/handoff.
 
 ## Critical rules
 
@@ -66,7 +74,7 @@ Current state as of 2026-12-29:
 |---|---|
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
-| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (full Step 3 analysis complete). SHA-256 `14166e2603f8692f610baf880024b054aec2a8cd3d5d1ddacb2b6a72e8712265`. |
+| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, enums, cleaned comments, external assets). SHA-256 `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`. |
 | `reference/paradroid_golden_0801_B301.bin` | Golden VICE RAM dump `$0801–$B301`; 43,777 bytes; SHA-256 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`. |
 | `reference/paradroid_golden_zero_page_stack.bin` | `$0000–$01FF` (512 bytes) at first `$1000` execution. |
 | `reference/paradroid_golden_metadata.json` | Capture metadata, entry registers, snapshot info, machine config, sentinels. |
@@ -466,22 +474,28 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
 - Entry point renamed `start` → `game_entry` at `$1000`; RESET alternate entry
   `game_reset_entry` at `$1078`; main loops `attract_game_state_machine` `$10D3` and
   `game_loop_frame_sync` `$142E`.
-- 103 classified blocks: Code 9, Byte 64, Screencode Text 22, Address 3,
-  Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 1; 0 Undefined.
+- 102 classified blocks (after Step 5 asset conversion): Code 9, Byte 61,
+  Screencode Text 22, Address 3, Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1,
+  External File 3; 0 Undefined.
 - 3 relocated Address Regions: id 1 `kernal_overlay_src` `[30719,38911)` `$8000–$9FFF`
   → runtime `$E000–$FFFF`; id 2 `data_bank_C000` `[38911,43007)` `$A000–$AFFF`
   → runtime `$C000–$CFFF`; id 3 `sound_overlay_0500` `[43007,43775)` `$B000–$B7FF`
   → runtime `$0500–$07FF`.
 - 1,459 symbols on load: 889 User, 570 Auto (all allowed `b_`/`j_`/`r_`); 0 Auto
   Subroutine and 0 analyzable Auto data labels remain.
-- 5,176 comments (695 line, 4,481 side).
-- SHA-256 `14166e2603f8692f610baf880024b054aec2a8cd3d5d1ddacb2b6a72e8712265`.
+- 5,176 comments (695 line, 4,481 side); all stale pre-rename Auto names updated.
+- Step 5 structuring: 170 routine scopes (`scope` annotations), 3 enums
+  (`PlayerMode`, `SoundCommand`, `SoundEvent`) with 55 immediate `enum_usage` sites,
+  External File assets at `$4C00-$50FF` (20 sprites), `$5400-$68FF` (sprite bank),
+  and merged charset `$7000-$7FFF`.
+- SHA-256 `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`.
 - Do not run `r2000_unpack_binary` on it (would clear analysis).
 - `build/paradroid.asm` / `build/paradroid.prg` 64tass export/assembly baseline:
-  payload byte-identical to golden; both 64tass and ca65 `--verify` pass.
-- Known note: some Phase 2 comments still mention pre-rename Auto names (e.g. `zpa_4B`,
-  `f_00C0`, `a_3C...`); labels/disassembly are authoritative. Split-table xref cache
-  can be rebuilt with `r2000_set_data_type` using the same type if comments are moved.
+  payload byte-identical to golden; both 64tass and ca65 `--verify` pass. Export
+  generates `build/paradroid_4c00_50ff.bin`, `build/paradroid_5400_68ff.bin`, and
+  `build/paradroid_7000_7fff.bin` alongside the asm; keep them with the asm.
+- Split-table xref cache can be rebuilt with `r2000_set_data_type` using the same
+  type if comments are moved; avoid comments at split-table midpoints.
 
 ## Skills and subagent notes from prior session
 
@@ -504,16 +518,17 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
   auto blocks/symbols from R2000 unpack pass, no BASIC stub (first bytes are game data).
   Phase 1A BASIC decoding does not apply; full routine/symbol/block analysis still does.
 
-## Step 5 handoff (next session starts here)
+## Step 5 completion / Step 6 handoff (next session starts here)
 
-Step 3 (full analysis) and Step 4 (64tass roundtrip baseline) are complete. The next
-session should perform **Step 5 — Source structuring and readability** from `PLAN.md`
-on `bin/paradroid_unpacked.regen2000proj` (project is the single source of truth).
-Do not re-run the unpacker or touch the packed/original reference files.
+Step 3 (full analysis), Step 4 (64tass roundtrip baseline), and Step 5 (source
+structuring/readability) are complete on `bin/paradroid_unpacked.regen2000proj`
+(project is the single source of truth). The next session should perform **Step 6 —
+Runnable decrunched build (packaging)** from `PLAN.md`. Do not re-run the unpacker or
+touch the packed/original reference files.
 
 ### Current live state at handoff
 
-- Headless R2000 MCP on port `3001` is running (PID 1615) with
+- Headless R2000 MCP on port `3001` is running (PID 58060) with
   `bin/paradroid_unpacked.regen2000proj` loaded. Helper client now saved permanently at
   `tools/r2000_client.py`:
   ```bash
@@ -531,9 +546,10 @@ Do not re-run the unpacker or touch the packed/original reference files.
     /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
     >/tmp/opencode/r2000_server.log 2>&1 &
   ```
-- Build baseline files exist: `build/paradroid.asm` (938,695 bytes) and
-  `build/paradroid.prg` (43,779 bytes incl. load header, SHA-256
-  `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
+- Build files exist: `build/paradroid.asm` (925,309 bytes, 12,877 lines),
+  external include binaries `paradroid_4c00_50ff.bin`, `paradroid_5400_68ff.bin`,
+  `paradroid_7000_7fff.bin`, and `build/paradroid.prg` (43,779 bytes incl. load
+  header, SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
   Regenerate after any project edits:
   ```bash
   regenerator2000 --headless --assembler 64tass \
@@ -547,8 +563,8 @@ Do not re-run the unpacker or touch the packed/original reference files.
 
 ### Project stats / structure to work from
 
-- 103 blocks (0 Undefined): Code 9, Byte 64, Screencode Text 22, Address 3,
-  Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 1.
+- 102 blocks (0 Undefined): Code 9, Byte 61, Screencode Text 22, Address 3,
+  Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 3.
 - 3 Address Regions: id 1 `kernal_overlay_src` `[30719,38911)` `$8000–$9FFF`→`$E000–$FFFF`;
   id 2 `data_bank_C000` `[38911,43007)` `$A000–$AFFF`→`$C000–$CFFF`;
   id 3 `sound_overlay_0500` `[43007,43775)` `$B000–$B7FF`→`$0500–$07FF`.
@@ -560,21 +576,22 @@ Do not re-run the unpacker or touch the packed/original reference files.
   `$6FE9`, overlay routines in region 1, sound driver in region 3.
 - 1,459 symbols: 889 User + 570 Auto (only allowed `b_`/`j_`/`r_` Auto labels remain);
   0 Auto Subroutine / 0 analyzable Auto data labels.
-- 5,176 comments: 695 line, 4,481 side.
+- 5,176 comments: 695 line, 4,481 side; stale pre-rename names cleaned.
+- Step 5 results: 170 `scope` annotations, 3 project enums with 55 `enum_usage`
+  annotations, External Files at `$4C00-$50FF`, `$5400-$68FF`, `$7000-$7FFF`;
+  0 stale pre-rename Auto tokens remain in comments.
 
-### Step 5 tasks (from PLAN.md)
+### Step 5 notes / cautions
 
-- Add scopes for routines (64tass `.block/.bend`; ca65 `.proc/.endproc` cross-check via
-  `--verify`, watch scope/local label cross-references and branch ranges).
-- Add project enums for repeated constants/hardware values where clearly useful;
-  optionally convert recognized data blocks to PETSCII/Screencode/Lo-Hi/Address types.
-- Aspects of readability already done: broad block classification, immediate `#<`/`#>`
-  formatting, symbolic offsets where applicable, headers/side comments, External File
-  charset at `$7800`, external labels for VRAM/hidden RAM.
-- Consider large-asset External File conversion for sprites/charsets/screens if helpful
-  (keep byte parity; applying External File changes export to `.binary` includes).
-- Known cleanup opportunity: some Phase 2/3 comments still mention pre-rename Auto
-  names (`zpa_4B`, `f_00C0`, `a_3C...`); labels/disassembly are authoritative.
+- 170 of 195 documented routines are scoped. The remaining 25 are intentionally
+  unscoped because another routine references a label inside them; R2000's current
+  64tass/ca65 scope export breaks external references to scope-local labels
+  (`label` + next-line `.block` for 64tass, forward `scope::label` for ca65).
+  Scoping additional routines requires first eliminating/sharing those cross-scope
+  internal-label references.
+- External File blocks move their labels to the external-label constant table and
+  replace bytes with `.binary "..."` includes; keep the generated `.bin` files next
+  to `build/paradroid.asm`.
 - **Split-table pitfall learned the hard way:** comments at the midpoint of a split
   address table split R2000's pairing and create bogus xrefs. The two critical tables
   are already fixed:

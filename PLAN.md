@@ -85,7 +85,7 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
 ### 4. New unpacked project — full analysis complete
 
 `bin/paradroid_unpacked.regen2000proj` (SHA-256
-`14166e2603f8692f610baf880024b054aec2a8cd3d5d1ddacb2b6a72e8712265`):
+`e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`):
 
 - Origin `$0801`, size 43,777, C64, entropy 6.5228791; raw image matches golden.
 - Phase 1 block classification complete: 103 blocks, 0 `Undefined`; 3 relocated
@@ -103,6 +103,13 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
   remaining**, 0 Auto Subroutine labels.
 - Step 4 baseline complete: `build/paradroid.asm` → `build/paradroid.prg` payload
   byte-identical to golden; `regenerator2000 --verify` passes 64tass + ca65.
+- Step 5 complete: 170/195 routines scoped (remaining 25 have external references to
+  internal labels and are left unscoped to keep 64tass+ca65 `--verify` green), 3 project
+  enums (`PlayerMode`, `SoundCommand`, `SoundEvent`) with 55 immediate usages, all
+  pre-rename Auto names in comments replaced with current labels, and 3 large graphics
+  assets converted to External File includes (`$4C00-$50FF`, `$5400-$68FF`,
+  merged charset `$7000-$7FFF`). `build/paradroid.asm` is 12,877 lines; generated
+  includes live in `build/paradroid_*_*.bin`; payload SHA-256 remains golden.
 
 ## Next steps
 
@@ -191,22 +198,30 @@ against the project's raw image (up to 64 KB). It should pass at every milestone
 If a failure occurs, fix labels/scopes/branch bounds/BRK handling before continuing.
 Use `--export-html` for browseable disassembly and `--export-lbl` to feed VICE symbols.
 
-### Step 5 — Source structuring and readability
+### Step 5 — Source structuring and readability (COMPLETE)
 
-- Keep `bin/paradroid_unpacked.regen2000proj` as single source of truth and
-  64tass export as canonical generated source.
-- Add scopes for routines (local labels via `.block/.bend`), enums for constants,
-  symbolic offsets for tables/struct fields, immediate pointer formats `#<`/`#>`.
-- Convert recognized data blocks to PETSCII/Screencode/Lo-Hi address/word/etc.
-- For large sprites/charsets/screens/maps, consider R2000 `External File` blocks
-  (`shift+e`) so export emits `.binary "export_<addr>_<addr>.bin"` includes; this keeps
-  `.asm` readable while preserving byte-exactness and source structure.
-- Add header comments on routines, data tables, zero-page structs, I/O usage.
-- Re-export/re-verify after batches; commit artifacts.
-- Optionally verify with ca65 (`cl65 -t c64 -C c64-asm.cfg ...`) through `--verify` for
-  independent cross-assembler validation. If multi-file modules are later desired,
-  either split carefully with matching 64tass includes or keep single canonical asm;
-  avoid breaking R2000 parity.
+Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
+`e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`):
+
+- 170 of 195 documented routines wrapped in scopes (`scope` annotations → 64tass
+  `.block/.bend`, ca65 `.proc/.endproc`). The other 25 are intentionally left unscoped
+  because external code references labels inside them; R2000's scope export cannot
+  emit those cross-scope local references in a form both assemblers accept.
+- 3 project enums created (`PlayerMode`, `SoundCommand`, `SoundEvent`) and applied at
+  55 immediate operands (`enum_usage` annotations).
+- 3,576 stale pre-rename Auto label tokens in 1,403 comment fields replaced with the
+  current user/system label names (or `$addr` literals for renamed auto branch labels);
+  zero old-style Auto tokens remain in comments.
+- 3 large asset blocks converted to External File: `$4C00-$50FF` (20 sprites),
+  `$5400-$68FF` (sprite bank), and `$7000-$7FFF` (both 2 KB charsets merged).
+  Canonical export emits `.binary` includes `build/paradroid_4c00_50ff.bin`,
+  `build/paradroid_5400_68ff.bin`, `build/paradroid_7000_7fff.bin`.
+- Block stats after conversion: 102 blocks (Code 9, Byte 61, Screencode Text 22,
+  Address 3, Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 3);
+  5,176 comments (695 line, 4,481 side) retained.
+- `build/paradroid.asm` regenerated (12,877 lines, 925,309 bytes); assembled
+  `build/paradroid.prg` payload remains byte-identical to golden
+  (`9fa5ba19...3bba43c`); `regenerator2000 --verify` passes 64tass + ca65.
 
 ### Step 6 — Runnable decrunched build (packaging)
 
@@ -282,14 +297,13 @@ Plan:
 
 ## Open decisions / next action
 
-- **Next immediate action:** Step 5 — source structuring/readability on
-  `bin/paradroid_unpacked.regen2000proj` (scopes, enums, data formatting, stale comment
-  name cleanup, optional External File blobs), keeping `--verify` green. After Step 5,
-  do Step 6 — create the runnable unpacked build (loader + image packaged as a two-file
-  D64, or equivalent unpacked boot path) and validate title/playable state in VICE.
+- **Next immediate action:** Step 6 — create the runnable unpacked build (loader +
+  image packaged as a two-file D64, or equivalent unpacked boot path), keeping
+  `bin/paradroid_unpacked.regen2000proj` and generated `build/paradroid_*.bin` includes
+  intact, and validate title/playable state in VICE.
 - Handoff details for the new session (live services, helper client
   `tools/r2000_client.py`, project stats, split-table pitfalls, build baseline commands)
-  are in `AGENTS.md` section "Step 5 handoff".
+  are in `AGENTS.md` section "Step 5 completion / Step 6 handoff".
 - Keep R2000 export single-file 64tass canonical unless multi-file structure later
   required.
 - Confirm exact runnable packaging approach (two-file D64 loader preferred) after source

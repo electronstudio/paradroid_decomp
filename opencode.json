@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "regenerator2000": {
+        "type": "remote",
+        "url": "http://127.0.0.1:3000/mcp"
+      },
+      "vice": {
+        "type": "remote",
+        "url": "http://127.0.0.1:6520/mcp"
+      }
+    }
+  }
+}

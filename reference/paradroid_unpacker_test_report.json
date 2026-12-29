@@ -1,0 +1,44 @@
+{
+  "tested_at_utc": "2026-12-28T18:56:25Z",
+  "regenerator_version": "1.0.0-rc2",
+  "test_project": "/tmp/opencode/paradroid_unpack_test.regen2000proj (temporary copy, original project untouched)",
+  "unpacker_result": {
+    "reported": "Unpacked [Generic]: $0801-$B301 (43777 bytes), entry=$1000, dep=$0384, exit=written_code($1000), bounds=(start=write_diff, end=write_diff, entry=exit_pc), 427509 instructions",
+    "packer_detected": "Generic",
+    "origin": "$0801",
+    "origin_decimal": 2049,
+    "end": "$B301",
+    "end_decimal": 45825,
+    "size": 43777,
+    "entry": "$1000",
+    "entry_decimal": 4096,
+    "depacker": "$0384",
+    "depacker_decimal": 900,
+    "exit_reason": "written_code($1000)",
+    "instructions": 427509,
+    "post_unpack_entropy": 6.522879123687744,
+    "regions_after_unpack": []
+  },
+  "r2000_binary_resource": {
+    "prg_path": "reference/paradroid_r2000_generic_unpacked.prg",
+    "prg_size": 43779,
+    "load_address": "$0801",
+    "payload_size": 43777,
+    "payload_sha256": "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
+  },
+  "golden_reference": {
+    "path": "reference/paradroid_golden_0801_B301.bin",
+    "size": 43777,
+    "sha256": "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
+  },
+  "comparison": {
+    "byte_identical": true,
+    "diff_bytes": 0,
+    "golden_sentinels_kept": {
+      "$33C6": true,
+      "$8977": true,
+      "$8F21": true,
+      "$B07C": true
+    }
+  }
+}

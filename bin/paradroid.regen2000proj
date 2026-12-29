@@ -1,0 +1,643 @@
+{
+  "version": 2,
+  "origin": 2049,
+  "address_regions": [
+    {
+      "id": 1,
+      "file_start": 40171,
+      "file_end": 40306,
+      "kind": {
+        "Relocated": {
+          "runtime_origin": 820
+        }
+      },
+      "name": "decrunch_stub_overlay",
+      "pre_label": "decrunch_stub_src",
+      "disallow_inward": false,
+      "disallow_outward": false
+    }
+  ],
+  "raw_data_base64": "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",
+  "blocks": [
+    {
+      "start": 0,
+      "end": 1,
+      "type_": "Address",
+      "collapsed": false
+    },
+    {
+      "start": 2,
+      "end": 3,
+      "type_": "DataWord",
+      "collapsed": false
+    },
+    {
+      "start": 4,
+      "end": 13,
+      "type_": "DataByte",
+      "collapsed": false
+    },
+    {
+      "start": 14,
+      "end": 15,
+      "type_": "DataWord",
+      "collapsed": false
+    },
+    {
+      "start": 16,
+      "end": 27,
+      "type_": "Code",
+      "collapsed": false
+    },
+    {
+      "start": 28,
+      "end": 40137,
+      "type_": "DataByte",
+      "collapsed": false
+    },
+    {
+      "start": 40138,
+      "end": 40170,
+      "type_": "Code",
+      "collapsed": false
+    },
+    {
+      "start": 40171,
+      "end": 40201,
+      "type_": "DataByte",
+      "collapsed": false
+    },
+    {
+      "start": 40202,
+      "end": 40305,
+      "type_": "Code",
+      "collapsed": false
+    },
+    {
+      "start": 40306,
+      "end": 40307,
+      "type_": "DataByte",
+      "collapsed": false
+    }
+  ],
+  "labels": {
+    "@000e": [
+      {
+        "name": "basic_program_end",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@0010": [
+      {
+        "name": "boot_entry",
+        "label_type": "UserDefined",
+        "kind": "User"
+      }
+    ],
+    "@001c": [
+      {
+        "name": "packed_game_payload",
+        "label_type": "UserDefined",
+        "kind": "User"
+      }
+    ],
+    "@07ff": [
+      {
+        "name": "game_entry_1000",
+        "label_type": "Jump",
+        "kind": "User"
+      }
+    ],
+    "@2bc5": [
+      {
+        "name": "decrunch_sentinel_33C6",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@687f": [
+      {
+        "name": "ptr_decompressed_game_7080",
+        "label_type": "Pointer",
+        "kind": "User"
+      }
+    ],
+    "@8176": [
+      {
+        "name": "decrunch_sentinel_8977",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@8720": [
+      {
+        "name": "decrunch_sentinel_8F21",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@9cc9": [
+      {
+        "name": "rle_stream_end",
+        "label_type": "Pointer",
+        "kind": "User"
+      }
+    ],
+    "@9cca": [
+      {
+        "name": "decrunch_bootstrap",
+        "label_type": "Jump",
+        "kind": "User"
+      }
+    ],
+    "@9cdf": [
+      {
+        "name": "copy_stub_loop",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9ceb": [
+      {
+        "name": "restore_0801_data",
+        "label_type": "UserDefined",
+        "kind": "User"
+      }
+    ],
+    "@9d0a": [
+      {
+        "name": "decrunch_rle_handler",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d11": [
+      {
+        "name": "rle_read_count",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d1c": [
+      {
+        "name": "rle_read_value",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d22": [
+      {
+        "name": "rle_write_loop",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d24": [
+      {
+        "name": "smc_rle_write_dst_hi",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@9d30": [
+      {
+        "name": "rle_dec_count",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d34": [
+      {
+        "name": "decrunch_next_byte",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d3b": [
+      {
+        "name": "decrunch_literal_loop",
+        "label_type": "Jump",
+        "kind": "User"
+      }
+    ],
+    "@9d43": [
+      {
+        "name": "smc_literal_sta_dst_hi",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "@9d51": [
+      {
+        "name": "decrunch_finish",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "@9d53": [
+      {
+        "name": "restore_0801_loop",
+        "label_type": "Branch",
+        "kind": "User"
+      }
+    ],
+    "$0001": [
+      {
+        "name": "zp_cpu_port",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$0014": [
+      {
+        "name": "zp_ptr_work_lo",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$0015": [
+      {
+        "name": "zp_ptr_work_hi",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$00fc": [
+      {
+        "name": "zp_ptr_decrunch_src_lo",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$00fd": [
+      {
+        "name": "zp_ptr_decrunch_src_hi",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$00ff": [
+      {
+        "name": "zp_rle_repeat_count",
+        "label_type": "ZeroPageAbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$0800": [
+      {
+        "name": "RESTORE_0801_BASE",
+        "label_type": "Field",
+        "kind": "User"
+      }
+    ],
+    "$b07c": [
+      {
+        "name": "decrunch_sentinel_B07C",
+        "label_type": "AbsoluteAddress",
+        "kind": "User"
+      }
+    ],
+    "$b301": [
+      {
+        "name": "DECRUNCH_OUTPUT_BASE",
+        "label_type": "Field",
+        "kind": "User"
+      }
+    ]
+  },
+  "annotations": {
+    "@0000": {
+      "user_side_comment": "1999 SYS 2065 NB"
+    },
+    "@000e": {
+      "user_line_comment": "BASIC program end-of-program terminator: null next-line pointer word ($0000).\nThe next-line pointer of BASIC line 1999 at $0801 (`.word basic_program_end`) points here, ending the\n`1999 SYS 2065 NB` stub; the line's data ends with the $00 end-of-line marker at $080E.\nAt runtime this area is transient: after decrunching, decrunch_finish ($039A) copies 31 bytes from\nregion 1's restore_0801_data ($0334-$0352) over $0801-$081F, overwriting $080F-$0810 with $70/$A0."
+    },
+    "@0010": {
+      "user_side_comment": "SYS 2065 entry point; 5 NOPs pad the stub before setup",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nGame boot entry: five-byte NOP sled, disable BASIC ROM via CPU port $01, then\ntail-jump to the decrunch loader at $A4CB (which unpacks the game to $0801-$B301).\n\nInputs:  None\nOutputs: $01 (6510 CPU memory configuration port) = $36\nSide Effects: BASIC ROM is banked out (RAM visible at $A000-$BFFF) while KERNAL ROM and I/O stay mapped; control transfers to j_A4CB.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+    },
+    "@0015": {
+      "user_side_comment": "Select memory map $36: LORAM=0 (BASIC ROM off), HIRAM=1 (KERNAL on), CHAREN=1 (I/O on)"
+    },
+    "@0017": {
+      "user_side_comment": "Apply memory configuration to 6510 CPU port"
+    },
+    "@0019": {
+      "user_side_comment": "Tail-jump to loader: copies stub $A4EC-$A572 to $0334, then runs RLE decrunch"
+    },
+    "@001c": {
+      "user_line_comment": "Backwards RLE-compressed game image ($ED marker), raw source $081D-$A4CA. Loader at $A4CB copies stub $A4EC-$A572 to $0334 and runs $0384 to decompress into $0801-$B301, then JMP $1000. Raw bytes here are overwritten before execution and are not code at these addresses."
+    },
+    "@07ff": {
+      "user_line_comment": "Runtime entry point of the unpacked game image ($0801-$B301), reached via JMP from decrunch_finish at $03B8 (region 1) after the backwards RLE decruncher completes. In the raw file this address lies inside the RLE-packed Byte block $081D-$A4CA, so the raw bytes here are compressed stream data, not executable code; at runtime they have been overwritten with the decompressed game image and execution begins here."
+    },
+    "@276a": {
+      "user_line_comment": "RLE-packed game image: boot loader at $A4CB expands packed stream $081D-$A4CA into runtime $0820-$B301; bytes here are compressed source, not code at physical $2F6B."
+    },
+    "@2bc5": {
+      "user_line_comment": "Runtime sentinel byte in the unpacked game image ($0801-$B301). The decrunch epilogue decrunch_finish ($039A) writes $ED here at $03A7 after decompression, along with identical $ED sentinels at $8977, $8F21, and $B07C. Statically this byte lies inside the packed RLE stream; at runtime its value is always $ED."
+    },
+    "@4eb8": {
+      "user_line_comment": "Part of backward RLE-packed game payload (stream offsets 28..40137 / $081D-$A4CA); decompressed by loader $A4CB/$0333 into runtime memory $0820-$B301. Not executable at this address."
+    },
+    "@687f": {
+      "user_line_comment": "Runtime pointer literal $7080 loaded into zero-page work pointer zp_ptr_work_lo/hi ($14/$15) by decrunch_bootstrap before RLE decompression. At runtime $7080 lies inside the unpacked game image; in Base Space these bytes are packed RLE stream data, not executable code. Game startup at $1007 clears ZP $02-$FF before $14/$15 is read, so this initial pointer value is overwritten before use."
+    },
+    "@7606": {
+      "user_line_comment": "Packed game data: part of backward RLE decrunch stream ($081D-$A4CA) read via ($FC),Y; unpacks to $0820-$B301 then JMP $1000."
+    },
+    "@8176": {
+      "user_line_comment": "Runtime sentinel byte in the unpacked game image ($0801-$B301). The decrunch epilogue decrunch_finish ($039A) writes $ED here at $03AA after decompression, along with identical $ED sentinels at $33C6 ($03A7), $8F21 ($03AD), and $B07C ($03B0). Statically this byte lies inside the packed RLE stream; at runtime its value is always $ED."
+    },
+    "@8720": {
+      "user_line_comment": "Runtime sentinel byte in the unpacked game image ($0801-$B301). The decrunch epilogue decrunch_finish ($039A) writes $ED here at $03AD after decompression, along with identical $ED sentinels at $33C6 ($03A7), $8977 ($03AA), and $B07C ($03B0). Statically this byte lies inside the packed RLE stream; at runtime its value is always $ED."
+    },
+    "@9cc9": {
+      "user_line_comment": "Last byte / highest address of the backward-packed RLE stream ($081D-$A4CA, raw offset 40137; raw byte $34). decrunch_bootstrap loads this address at $A4D4/$A4D6 into zp_ptr_decrunch_src_lo/hi ($FC/$FD) as the initial source cursor; the relocated stub's literal loop at $0384 reads this byte first via ($FC),Y and walks backward toward $081D, expanding into runtime $0801-$B301. Compressed stream data, not executable code at this address."
+    },
+    "@9cca": {
+      "user_side_comment": "Disable IRQs while copying and running the decrunch stub",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nCopy the embedded RLE decrunch stub ($A4EC-$A572) to $0334-$03BA, set up ZP\npointers for the decompressed game, and tail-jump into the relocated stub.\n\nInputs:  None\nOutputs: ZP $14/$15 = $7080; ZP $FC/$FD = $A4CA (end of compressed stream);\n         Y = $00; X = $00; RAM $0334-$03BA = relocated 135-byte stub\nSide Effects: Runs with IRQs disabled (SEI) and overwrites $0334-$03BA; the\n              stub then RLE-decompresses $0820-$B301, restores $0801-$081F,\n              sets $01 = $37, enables IRQs (CLI), and jumps to game_entry_1000.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+    },
+    "@9ccb": {
+      "user_side_comment": "Load low byte ($80) of runtime game-image pointer literal ptr_decompressed_game_7080 for ZP work pointer zp_ptr_work_lo/hi ($14/$15)",
+      "immediate_format": {
+        "LowByte": 28800
+      }
+    },
+    "@9ccd": {
+      "user_side_comment": "Load high byte ($70) of runtime game-image pointer literal ptr_decompressed_game_7080 for ZP work pointer zp_ptr_work_lo/hi ($14/$15)",
+      "immediate_format": {
+        "HighByte": 28800
+      }
+    },
+    "@9ccf": {
+      "user_side_comment": "Set low byte of ZP work pointer ($14/$15) = $7080; game startup at $1007 clears ZP $02-$FF before use"
+    },
+    "@9cd1": {
+      "user_side_comment": "Set high byte of ZP work pointer ($14/$15) = $7080"
+    },
+    "@9cd3": {
+      "user_side_comment": "Load low/high bytes of ZP pointer $FC/$FD = $A4CA (last byte of compressed stream; stub reads backwards)",
+      "immediate_format": {
+        "LowByte": 42186
+      }
+    },
+    "@9cd5": {
+      "immediate_format": {
+        "HighByte": 42186
+      }
+    },
+    "@9cd7": {
+      "user_side_comment": "Store low byte ($CA) of initial compressed-stream end pointer $A4CA into zp_ptr_decrunch_src_lo"
+    },
+    "@9cd9": {
+      "user_side_comment": "Store high byte ($A4) of initial compressed-stream end pointer $A4CA into zp_ptr_decrunch_src_hi"
+    },
+    "@9cdb": {
+      "user_side_comment": "Y = $00: initial offset for (ZP $FC),Y backward stream reader"
+    },
+    "@9cdd": {
+      "user_side_comment": "X = $87 = 135 bytes to copy (1-based index over $A4EC-$A572 -> $0334-$03BA)"
+    },
+    "@9cdf": {
+      "user_side_comment": "Copy stub byte from source $A4EC+X (decrunch_stub_src - 1,X)",
+      "operand_offset": {
+        "base": {
+          "PreLabel": 1
+        },
+        "offset": -1,
+        "radix": "Decimal"
+      }
+    },
+    "@9ce2": {
+      "user_side_comment": "Relocate stub byte to runtime $0334+X (restore_0801_data - 1,X, region 1)",
+      "operand_offset": {
+        "base": {
+          "Location": "@9ceb"
+        },
+        "offset": -1,
+        "radix": "Decimal"
+      }
+    },
+    "@9ce6": {
+      "user_side_comment": "Loop X = $87..$01; X=$00 untouched"
+    },
+    "@9ce8": {
+      "user_side_comment": "Tail-jump to relocated RLE decoder at $0384 (region 1 decrunch_stub_overlay)"
+    },
+    "@9ceb": {
+      "user_line_comment": "31 bytes copied to $0801-$081F by $039C after unpacking (original header/entry region)."
+    },
+    "@9d0a": {
+      "user_side_comment": "RLE escape handler entry (from $0388 BEQ): A=$ED, Y points at $ED marker in stream",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRLE escape-sequence handler for the backwards decrunch stub: on marker $ED, read\na repeat count and value byte from the descending packed stream, then write the\nvalue that many times backwards to the descending destination buffer; a value\nbyte of $ED terminates decrunch.\n\nInputs:  A = $ED marker; Y = source index into ($FC) page; X plus self-modified\n         STA $B301,X operand high bytes at $036D/$038C = destination cursor.\nOutputs: Value byte written count times via self-modified STA $B301,X; source\n         index advances 2 bytes (with zp_ptr_decrunch_src_hi borrow);\n         zp_rle_repeat_count ($00FF) = 0.\nSide Effects: Self-modifying code patches STA high bytes at $036D and $038C as\n         the destination cursor wraps pages; value $ED branches to decrunch_done\n         ($039A), otherwise falls through decrunch_next_byte ($037D) to\n         decrunch_literal_loop ($0384).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+    },
+    "@9d0b": {
+      "user_side_comment": "Step source pointer (zp_ptr_decrunch_src_lo/hi) back one byte, borrowing from zp_ptr_decrunch_src_hi on Y wrap"
+    },
+    "@9d11": {
+      "user_side_comment": "Fetch RLE repeat count via 16-bit pointer zp_ptr_decrunch_src_lo/hi"
+    },
+    "@9d13": {
+      "user_side_comment": "Store run length in zp_rle_repeat_count ($00FF)"
+    },
+    "@9d15": {
+      "user_side_comment": "Step source pointer back to the repeated byte"
+    },
+    "@9d1c": {
+      "user_side_comment": "Fetch RLE repeated value via 16-bit pointer zp_ptr_decrunch_src_lo/hi"
+    },
+    "@9d1e": {
+      "user_side_comment": "Value $ED marks end of packed stream"
+    },
+    "@9d20": {
+      "user_side_comment": "Abort decrunch and transfer to decrunch_done ($039A)"
+    },
+    "@9d22": {
+      "user_side_comment": "Write repeated byte at descending destination cursor ($B301,X, high byte self-modified)"
+    },
+    "@9d24": {
+      "user_line_comment": "Self-modified high byte of the STA $B301,X operand ($036B-$036D) at rle_write_loop. Starts at $B3 and is decremented by DEC $036D at $0373/$0392 when the destination cursor low byte wraps, stepping the backwards decrunch output pointer down one page."
+    },
+    "@9d25": {
+      "user_side_comment": "Advance destination cursor backwards"
+    },
+    "@9d26": {
+      "user_side_comment": "Test low-byte underflow (X=$FF after 0)"
+    },
+    "@9d2a": {
+      "user_side_comment": "Decrement smc_rle_write_dst_hi ($036D), high byte of rle_write_loop STA operand: move RLE write cursor down one page"
+    },
+    "@9d2d": {
+      "user_side_comment": "Decrement smc_literal_sta_dst_hi ($038C) to keep literal-loop STA cursor in sync with RLE cursor"
+    },
+    "@9d30": {
+      "user_side_comment": "Decrement RLE repeat counter zp_rle_repeat_count ($00FF)"
+    },
+    "@9d32": {
+      "user_side_comment": "Repeat value write until zp_rle_repeat_count reaches zero"
+    },
+    "@9d34": {
+      "user_side_comment": "Shared tail with literal loop: advance backwards to next stream byte"
+    },
+    "@9d35": {
+      "user_side_comment": "Test Y page wrap"
+    },
+    "@9d39": {
+      "user_side_comment": "Borrow from source pointer high byte zp_ptr_decrunch_src_hi"
+    },
+    "@9d3b": {
+      "user_side_comment": "Read next backwards compressed byte via 16-bit pointer zp_ptr_decrunch_src_lo/hi",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nLiteral-byte decode loop for the backwards RLE decruncher. Reads compressed\nbytes from (zpa_FC)+Y, stores literals into a descending output buffer and\ndiverts $ED escape bytes to the RLE run handler at $0353. Also entered directly\nfrom the loader at $A4E9 to start decompression.\n\nInputs:  Y = offset within compressed input page at (zpa_FC)\n         zpa_FC/zpa_FD = compressed stream pointer (read backwards)\n         X = low byte of descending output index (high byte patched into STA at $038A)\nOutputs: Decompressed literal bytes written to descending addresses starting at $B301\n         X = decremented output index; A = fetched byte; flags updated\nSide Effects: Self-modifies STA operand high bytes at $036D and $038C on page wrap;\n         jumps to decrunch_rle ($0353) on $ED escape, or falls through to\n         decrunch_done ($039A) when the output high byte decrements to 0.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+    },
+    "@9d3d": {
+      "user_side_comment": "Is this the RLE escape marker $ED?"
+    },
+    "@9d3f": {
+      "user_side_comment": "Yes: jump to RLE run decoder at $0353"
+    },
+    "@9d41": {
+      "user_side_comment": "Store literal at descending output pointer; high byte smc_literal_sta_dst_hi ($038C) is self-modified on page wrap"
+    },
+    "@9d43": {
+      "user_line_comment": "SMC operand high byte (2nd byte of operand of STA $B301,X at $038A, bytes $038A-$038C).\nHolds destination page high byte; starts at $B3 and is DEC'd at $0376 and $0395 whenever X wraps $00->$FF, walking the literal-store cursor downward one page at a time ($B3..$01). When it reaches $00 the decrunch loop finishes at $039A."
+    },
+    "@9d44": {
+      "user_side_comment": "Advance output pointer low byte"
+    },
+    "@9d45": {
+      "user_side_comment": "Did low byte wrap from $00 to $FF?"
+    },
+    "@9d47": {
+      "user_side_comment": "No wrap: fetch next byte via $037D (handles Y page borrow)"
+    },
+    "@9d49": {
+      "user_side_comment": "Keep smc_rle_write_dst_hi ($036D) in sync with literal-store high byte ($038C) after output page wrap"
+    },
+    "@9d4c": {
+      "user_side_comment": "Decrement smc_literal_sta_dst_hi ($038C): literal-store STA $B301,X now targets previous page; BNE falls through to decrunch_finish when it hits $00"
+    },
+    "@9d4f": {
+      "user_side_comment": "Continue unless output page high byte underflowed to $00; then fall into decrunch_done ($039A)"
+    },
+    "@9d51": {
+      "user_side_comment": "Copy 31 bytes (X=$1F..1) from saved stub data $0334-$0352 to $0801-$081F",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nFinal decrunch epilogue: restores 31 saved bytes to $0801-$081F, writes $ED\nsentinel bytes into four decompressed areas, restores the default C64 memory\nmap, enables interrupts, and jumps to the unpacked game entry at $1000.\n\nInputs:  None (uses saved data at $0334-$0352 and the unpacked image in RAM)\nOutputs: $0801-$081F = copy of $0334-$0352; [$33C6]=[$8977]=[$8F21]=[$B07C]=$ED;\n         $01 (6510 CPU port) = $37\nSide Effects: Enables interrupts (CLI), restores default memory map (BASIC ROM,\n         KERNAL ROM, I/O), and transfers control to game_entry_1000 without returning.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+    },
+    "@9d53": {
+      "user_side_comment": "Read saved byte at $0333+X (1-based index into restore_0801_data)",
+      "operand_offset": {
+        "base": {
+          "Location": "@9ceb"
+        },
+        "offset": -1,
+        "radix": "Decimal"
+      }
+    },
+    "@9d56": {
+      "user_side_comment": "Restore byte at $0800+X ($0801-$081F), overwriting start of unpacked image"
+    },
+    "@9d59": {
+      "user_side_comment": "Step to next lower byte"
+    },
+    "@9d5a": {
+      "user_side_comment": "Loop until X wraps to 0 after the X=1 store (31 bytes copied)"
+    },
+    "@9d5c": {
+      "user_side_comment": "Load RLE end-of-stream marker $ED"
+    },
+    "@9d5e": {
+      "user_side_comment": "Plant $ED sentinel at decrunch_sentinel_33C6 ($33C6) in the unpacked game image"
+    },
+    "@9d61": {
+      "user_side_comment": "Plant $ED sentinel at decrunch_sentinel_8977 ($8977) in the unpacked game image"
+    },
+    "@9d64": {
+      "user_side_comment": "Plant $ED sentinel at decrunch_sentinel_8F21 ($8F21) in the unpacked game image"
+    },
+    "@9d67": {
+      "user_side_comment": "Plant $ED sentinel at decrunch_sentinel_B07C ($B07C) in the unpacked game image"
+    },
+    "@9d6a": {
+      "user_side_comment": "Restore default C64 memory map: LORAM=1 BASIC, HIRAM=1 KERNAL, CHAREN=1 I/O"
+    },
+    "@9d6c": {
+      "user_side_comment": "Apply memory configuration to 6510 CPU port"
+    },
+    "@9d6e": {
+      "user_side_comment": "Enable interrupts for normal game execution"
+    },
+    "@9d6f": {
+      "user_side_comment": "Enter unpacked game code at $1000"
+    },
+    "@9d72": {
+      "user_line_comment": "Unreferenced trailing bytes after decrunch stub; never read and overwritten during unpacking."
+    },
+    "$0001": {
+      "user_line_comment": "6510 CPU memory configuration port (processor port data register). Bits: LORAM (bit0), HIRAM (bit1), CHAREN (bit2), cassette sense/write (bits3-4), unused (bits5-7). Written with $36 by boot_entry to disable BASIC ROM, and $37 by decrunch_finish to restore the default memory map."
+    },
+    "$0014": {
+      "user_line_comment": "Low byte of the game's shared 16-bit zero-page work pointer ($14/$15). Used throughout runtime code as a general source/destination pointer with (zp),Y and as a 16-bit scratch counter; loader seeds it to $7080, then game init clears ZP $02-$FF."
+    },
+    "$0015": {
+      "user_line_comment": "High byte of the shared 16-bit zero-page work pointer ($14/$15); paired with zp_ptr_work_lo at $14. Holds page address for (zp_ptr_work),Y accesses, 16-bit pointer arithmetic, and coordinate/counter math."
+    },
+    "$00fc": {
+      "user_line_comment": "16-bit pointer low byte (with zp_ptr_decrunch_src_hi): RLE compressed-stream source cursor, initialized to $A4CA by the loader at $A4D4/$A4D8. Read backwards via (zp_ptr_decrunch_src_lo),Y by the relocated decrunch stub at $035A/$0365/$0384."
+    },
+    "$00fd": {
+      "user_line_comment": "16-bit pointer high byte (with zp_ptr_decrunch_src_lo): high byte of the RLE compressed-stream source cursor, initialized to $A4 by the loader at $A4D6/$A4DA. Decremented on Y page-wrap borrows at $0358/$0363/$0382 while the decrunch stub reads backwards."
+    },
+    "$00ff": {
+      "user_line_comment": "Zero-page RLE repeat counter for the backwards decrunch stub (region #1). Loaded at $035C with the run length fetched from the packed stream via (zp_ptr_decrunch_src_lo),Y, decremented at $0379 until it reaches $00 to end the repeated-byte write loop at $036B-$037B. Clearing to $00 signals run complete. Used only during decrunch."
+    },
+    "$0800": {
+      "user_line_comment": "Anchor base address for the relocated decrunch epilogue's indexed restore loop at $039C-$03A3: STA $0800,X with X=$1F..$01 writes saved bytes from $0334-$0352 into $0801-$081F (the unpacked game header/entry area). $0800 itself is never written because X never reaches 0."
+    },
+    "$b07c": {
+      "user_line_comment": "Runtime sentinel byte in the unpacked game image ($0801-$B301). The decrunch epilogue decrunch_finish ($039A) writes $ED here at $03B0 after decompression, along with identical $ED sentinels at $33C6 ($03A7), $8977 ($03AA), and $8F21 ($03AD). Statically this byte lies inside the packed RLE stream; at runtime its value is always $ED."
+    },
+    "$b301": {
+      "user_line_comment": "DECRUNCH_OUTPUT_BASE: Base address of the relocated decrunch stub's descending output buffer (self-modified STA $B301,X at $036B and $038A). First byte is stored at $B301 (X=$00); as X decrements past $00 and the SMC operand high bytes at $036D/$038C decrement, unpacked bytes fill downward to the runtime game image at $0801."
+    }
+  },
+  "settings": {
+    "all_labels": false,
+    "preserve_long_bytes": true,
+    "brk_single_byte": true,
+    "patch_brk": false,
+    "system": "Commodore 64",
+    "assembler": "Tass64",
+    "max_xref_count": 5,
+    "max_arrow_columns": 6,
+    "use_illegal_opcodes": false,
+    "text_char_limit": 40,
+    "addresses_per_line": 5,
+    "bytes_per_line": 8,
+    "enabled_features": {},
+    "description": "",
+    "auto_analyze": true,
+    "show_system_comments": true,
+    "fill_run_threshold": 8,
+    "exclude_well_known_labels": true
+  },
+  "cursor_address": 20798,
+  "cursor_offset": 18749,
+  "hex_dump_cursor_address": 20784,
+  "hex_dump_cursor_offset": 18735,
+  "sprites_cursor_address": 2048,
+  "right_pane_visible": "HexDump16",
+  "charset_cursor_address": 2048,
+  "bitmap_cursor_address": 0,
+  "sprite_multicolor_mode": false,
+  "charset_multicolor_mode": false,
+  "bitmap_multicolor_mode": false,
+  "hexdump_view_mode": "ScreencodeShifted",
+  "splitters": [],
+  "blocks_view_cursor": null,
+  "enums": {},
+  "user_excluded_addresses": [],
+  "import_profile": "Standard"
+}

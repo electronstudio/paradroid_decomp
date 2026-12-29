@@ -85,7 +85,7 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
 ### 4. New unpacked project — full analysis complete
 
 `bin/paradroid_unpacked.regen2000proj` (SHA-256
-`e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`):
+`d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`):
 
 - Origin `$0801`, size 43,777, C64, entropy 6.5228791; raw image matches golden.
 - Phase 1 block classification complete: 103 blocks, 0 `Undefined`; 3 relocated
@@ -98,18 +98,21 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
 - Phase 3 symbol analysis complete: zero page, sprite/robot arrays, VRAM/RAM bases,
   tables, external pointers, and SMC operands named/commented; split-table comment
   artifacts fixed (`deck_map_ptr_lo/hi`, `screen_row_base_hi/lo`) and xrefs rebuilt.
-- Phase 4 audit complete: 1,459 symbols (889 User, 570 Auto all allowed
-  `b_`/`j_`/`r_`), 5,176 comments (695 line, 4,481 side), **0 analyzable Auto labels
-  remaining**, 0 Auto Subroutine labels.
+- Phase 4 audit complete: 1,454 symbols (884 User, 570 Auto all allowed
+  `b_`/`j_`/`r_` after Step 5 artifact-label cleanup), 5,176 comments (695 line,
+  4,481 side), **0 analyzable Auto labels remaining**, 0 Auto Subroutine labels.
 - Step 4 baseline complete: `build/paradroid.asm` → `build/paradroid.prg` payload
   byte-identical to golden; `regenerator2000 --verify` passes 64tass + ca65.
 - Step 5 complete: 170/195 routines scoped (remaining 25 have external references to
-  internal labels and are left unscoped to keep 64tass+ca65 `--verify` green), 3 project
-  enums (`PlayerMode`, `SoundCommand`, `SoundEvent`) with 55 immediate usages, all
-  pre-rename Auto names in comments replaced with current labels, and 3 large graphics
-  assets converted to External File includes (`$4C00-$50FF`, `$5400-$68FF`,
-  merged charset `$7000-$7FFF`). `build/paradroid.asm` is 12,877 lines; generated
-  includes live in `build/paradroid_*_*.bin`; payload SHA-256 remains golden.
+  internal labels and are left unscoped to keep 64tass+ca65 `--verify` green), 6 project
+  enums (`PlayerMode`, `SoundCommand`, `SoundEvent`, `VicLayout`, `ConsoleState`,
+  `KeyCode`) with 87 immediate usages, all pre-rename Auto names in comments replaced
+  with current labels, 5 synthetic split-table artifact labels removed, key headers
+  and sound comments polished, and 3 large graphics assets converted to External File
+  includes (`$4C00-$50FF`, `$5400-$68FF`, merged charset `$7000-$7FFF`).
+  `build/paradroid.asm` is 12,920 lines; generated includes live in
+  `build/paradroid_*_*.bin`; payload SHA-256 remains golden. `make check` /
+  `tools/build.sh` and `tools/lint_project.py` automate build, verification and lint.
 
 ## Next steps
 
@@ -201,25 +204,37 @@ Use `--export-html` for browseable disassembly and `--export-lbl` to feed VICE s
 ### Step 5 — Source structuring and readability (COMPLETE)
 
 Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
-`e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`):
+`d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`):
 
 - 170 of 195 documented routines wrapped in scopes (`scope` annotations → 64tass
   `.block/.bend`, ca65 `.proc/.endproc`). The other 25 are intentionally left unscoped
   because external code references labels inside them; R2000's scope export cannot
   emit those cross-scope local references in a form both assemblers accept.
-- 3 project enums created (`PlayerMode`, `SoundCommand`, `SoundEvent`) and applied at
-  55 immediate operands (`enum_usage` annotations).
+- 6 project enums created and applied at 87 immediate operands (`enum_usage`
+  annotations): `PlayerMode`, `SoundCommand`, `SoundEvent`, `VicLayout`,
+  `ConsoleState`, `KeyCode`.
 - 3,576 stale pre-rename Auto label tokens in 1,403 comment fields replaced with the
   current user/system label names (or `$addr` literals for renamed auto branch labels);
-  zero old-style Auto tokens remain in comments.
+  zero old-style Auto tokens remain in comments. 5 synthetic split-table artifact
+  labels were removed (leaving 1,454 symbols: 884 User + 570 Auto), artifact-only
+  comment clauses trimmed, and key routine headers + sound-trigger comments reviewed.
+- Sprite workspace review: `sprite_pattern_workspace` at `$5200` is documented as a
+  runtime alias inside `screen_text_bank_part2` (`$5100-$53FF` copied at startup to
+  `$DC00-$DEFF`, then `$5200-$53FF` zero-filled and reused as VIC bank 1 workspace);
+  no block split needed.
 - 3 large asset blocks converted to External File: `$4C00-$50FF` (20 sprites),
   `$5400-$68FF` (sprite bank), and `$7000-$7FFF` (both 2 KB charsets merged).
   Canonical export emits `.binary` includes `build/paradroid_4c00_50ff.bin`,
   `build/paradroid_5400_68ff.bin`, `build/paradroid_7000_7fff.bin`.
 - Block stats after conversion: 102 blocks (Code 9, Byte 61, Screencode Text 22,
   Address 3, Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 3);
+  symbol count after artifact cleanup: 1,454 (884 User + 570 Auto);
   5,176 comments (695 line, 4,481 side) retained.
-- `build/paradroid.asm` regenerated (12,877 lines, 925,309 bytes); assembled
+- Build tooling added: `Makefile` + `tools/build.sh` (`make check` runs export,
+  64tass assemble, golden payload compare, R2000 `--verify`, and lint);
+  `tools/lint_project.py` checks hashes, embedded raw image, regions, external ranges,
+  enums, annotation counts, stale names/artifacts, and build payload/includes.
+- `build/paradroid.asm` regenerated (12,920 lines, 925,624 bytes); assembled
   `build/paradroid.prg` payload remains byte-identical to golden
   (`9fa5ba19...3bba43c`); `regenerator2000 --verify` passes 64tass + ca65.
 

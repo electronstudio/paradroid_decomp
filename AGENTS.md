@@ -20,21 +20,25 @@ Current state as of 2026-12-29:
   an image byte-identical to the VICE golden image.
 - A separate unpacked project has been analyzed and saved at
   `bin/paradroid_unpacked.regen2000proj` (SHA-256
-  `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`).
+  `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`).
 - **Step 3 (full analysis) is complete:** 0 `Undefined` blocks, classified blocks,
-  3 relocated Address Regions, 889 User labels, 5,176 comments (695 line, 4,481 side),
+  3 relocated Address Regions, 884 User labels after Step 5 cleanup, 5,176 comments (695 line, 4,481 side),
   and **0 analyzable Auto labels remaining** (only allowed `b_`/`j_`/`r_` auto labels
   remain). All 188 Wave-2B routine entry points plus 7 Wave-2A anchors are documented.
 - **Step 4 baseline is complete:** `build/paradroid.asm` exports and assembles to
   `build/paradroid.prg`; payload is byte-identical to the golden image, and
   `regenerator2000 --verify` passes with both 64tass and ca65 (43,777 bytes).
 - **Step 5 (source structuring/readability) is complete:** 170/195 routines wrapped
-  in lexical scopes, 3 project enums with 55 immediate-usage annotations, all 3,576
-  stale pre-rename Auto names in comments replaced with current labels, and 3 large
-  graphics assets converted to External File includes (sprites `$4C00-$50FF`,
-  `$5400-$68FF`; merged charset `$7000-$7FFF`). Roundtrip parity and golden SHA-256
-  still hold. 25 routines remain unscoped because other routines reference labels
-  inside them (R2000's 64tass/ca65 scope export cannot keep those cross-scope refs
+  in lexical scopes, 6 project enums with 87 immediate-usage annotations
+  (`PlayerMode`, `SoundCommand`, `SoundEvent`, `VicLayout`, `ConsoleState`,
+  `KeyCode`), all 3,576 stale pre-rename Auto names in comments replaced with current
+  labels, 5 synthetic split-table artifact labels removed, key headers and sound
+  comments polished, and 3 large graphics assets converted to External File includes
+  (sprites `$4C00-$50FF`, `$5400-$68FF`; merged charset `$7000-$7FFF`).
+  `make check` / `tools/build.sh` and `tools/lint_project.py` provide reproducible
+  build + verification + integrity lint. Roundtrip parity and golden SHA-256 still
+  hold. 25 routines remain unscoped because other routines reference labels inside
+  them (R2000's 64tass/ca65 scope export cannot keep those cross-scope refs
   assembling).
 - Remaining work: Step 6 runnable unpacked D64 loader/packaging, Step 7 final
   verification/handoff.
@@ -74,7 +78,9 @@ Current state as of 2026-12-29:
 |---|---|
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
-| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, enums, cleaned comments, external assets). SHA-256 `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`. |
+| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`. |
+| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → R2000 `--verify` → lint (`make check`). |
+| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, annotation counts, stale names, build payload/includes). |
 | `reference/paradroid_golden_0801_B301.bin` | Golden VICE RAM dump `$0801–$B301`; 43,777 bytes; SHA-256 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`. |
 | `reference/paradroid_golden_zero_page_stack.bin` | `$0000–$01FF` (512 bytes) at first `$1000` execution. |
 | `reference/paradroid_golden_metadata.json` | Capture metadata, entry registers, snapshot info, machine config, sentinels. |
@@ -481,14 +487,16 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
   → runtime `$E000–$FFFF`; id 2 `data_bank_C000` `[38911,43007)` `$A000–$AFFF`
   → runtime `$C000–$CFFF`; id 3 `sound_overlay_0500` `[43007,43775)` `$B000–$B7FF`
   → runtime `$0500–$07FF`.
-- 1,459 symbols on load: 889 User, 570 Auto (all allowed `b_`/`j_`/`r_`); 0 Auto
-  Subroutine and 0 analyzable Auto data labels remain.
+- 1,454 symbols on load: 884 User, 570 Auto (all allowed `b_`/`j_`/`r_`); 0 Auto
+  Subroutine and 0 analyzable Auto data labels remain. (5 synthetic artifact labels
+  were removed during Step 5 polish.)
 - 5,176 comments (695 line, 4,481 side); all stale pre-rename Auto names updated.
-- Step 5 structuring: 170 routine scopes (`scope` annotations), 3 enums
-  (`PlayerMode`, `SoundCommand`, `SoundEvent`) with 55 immediate `enum_usage` sites,
-  External File assets at `$4C00-$50FF` (20 sprites), `$5400-$68FF` (sprite bank),
-  and merged charset `$7000-$7FFF`.
-- SHA-256 `e2c7e28e4146f508c14d94316b0b966ec74206586ef28105f63e29eb644bcfe9`.
+- Step 5 structuring: 170 routine scopes (`scope` annotations), 6 enums
+  (`PlayerMode`, `SoundCommand`, `SoundEvent`, `VicLayout`, `ConsoleState`,
+  `KeyCode`) with 87 immediate `enum_usage` sites, External File assets at
+  `$4C00-$50FF` (20 sprites), `$5400-$68FF` (sprite bank), and merged charset
+  `$7000-$7FFF`; key routine headers and sound/artifact comments reviewed.
+- SHA-256 `d5df4cfb085bf4f0496c15deab49472692f71b5fb561c762b4ae94ed2291d9fe`.
 - Do not run `r2000_unpack_binary` on it (would clear analysis).
 - `build/paradroid.asm` / `build/paradroid.prg` 64tass export/assembly baseline:
   payload byte-identical to golden; both 64tass and ca65 `--verify` pass. Export
@@ -546,19 +554,16 @@ touch the packed/original reference files.
     /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
     >/tmp/opencode/r2000_server.log 2>&1 &
   ```
-- Build files exist: `build/paradroid.asm` (925,309 bytes, 12,877 lines),
+- Build files exist: `build/paradroid.asm` (925,624 bytes, 12,920 lines),
   external include binaries `paradroid_4c00_50ff.bin`, `paradroid_5400_68ff.bin`,
   `paradroid_7000_7fff.bin`, and `build/paradroid.prg` (43,779 bytes incl. load
   header, SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
-  Regenerate after any project edits:
+  Regenerate/verify everything with:
   ```bash
-  regenerator2000 --headless --assembler 64tass \
-    --export-asm build/paradroid.asm bin/paradroid_unpacked.regen2000proj
-  64tass -C -o build/paradroid.prg build/paradroid.asm
-  cmp <(tail -c +3 build/paradroid.prg) reference/paradroid_golden_0801_B301.bin
-  regenerator2000 --verify bin/paradroid_unpacked.regen2000proj
+  make check          # or: tools/build.sh check
   ```
-  `--verify` currently passes byte-identically for both installed assemblers
+  Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `verify`,
+  `lint`, `clean`. `--verify` passes byte-identically for both installed assemblers
   (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
 
 ### Project stats / structure to work from
@@ -574,12 +579,16 @@ touch the packed/original reference files.
   IRQ stages `irq_raster_stage0_5b` `$6EC0`, `irq_raster_stage1_76` `$6F04`,
   `irq_raster_stage2_f6` `$6F4C`, `irq_raster_stage3_fe` `$6FC0`, `nmi_rti_stub`
   `$6FE9`, overlay routines in region 1, sound driver in region 3.
-- 1,459 symbols: 889 User + 570 Auto (only allowed `b_`/`j_`/`r_` Auto labels remain);
+- 1,454 symbols: 884 User + 570 Auto (only allowed `b_`/`j_`/`r_` Auto labels remain);
   0 Auto Subroutine / 0 analyzable Auto data labels.
 - 5,176 comments: 695 line, 4,481 side; stale pre-rename names cleaned.
-- Step 5 results: 170 `scope` annotations, 3 project enums with 55 `enum_usage`
+- Step 5 results: 170 `scope` annotations, 6 project enums with 87 `enum_usage`
   annotations, External Files at `$4C00-$50FF`, `$5400-$68FF`, `$7000-$7FFF`;
-  0 stale pre-rename Auto tokens remain in comments.
+  0 stale pre-rename Auto tokens or synthetic artifact labels remain.
+- `tools/lint_project.py` encodes these invariants (hash/raw parity, regions,
+  external ranges, enum set, annotation counts, stale-token/artifact checks, build
+  payload/includes). Update its expected counts if future edits intentionally add
+  comments or annotations.
 
 ### Step 5 notes / cautions
 

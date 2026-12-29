@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Offline integrity/readability checks for the Paradroid R2000 project and build."""
+from __future__ import annotations
+
+import base64
+import collections
+import gzip
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+PACKED_PROJECT = ROOT / "bin" / "paradroid.regen2000proj"
+UNPACKED_PROJECT = ROOT / "bin" / "paradroid_unpacked.regen2000proj"
+GOLDEN = ROOT / "reference" / "paradroid_golden_0801_B301.bin"
+BUILD_ASM = ROOT / "build" / "paradroid.asm"
+BUILD_PRG = ROOT / "build" / "paradroid.prg"
+
+PACKED_PROJECT_SHA256 = "053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601"
+GOLDEN_SHA256 = "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
+GOLDEN_LEN = 43777
+EXPECTED_ENUMS = {"ConsoleState", "KeyCode", "PlayerMode", "SoundCommand", "SoundEvent", "VicLayout"}
+EXPECTED_EXTERNAL = [
+    (17407, 18686, 0x4C00, 0x50FF),
+    (19455, 24830, 0x5400, 0x68FF),
+    (26623, 30718, 0x7000, 0x7FFF),
+]
+OLD_AUTO_NAME_RE = re.compile(r"\b(?:zpa|zpf|zpp|a|f|p|s|L)_[0-9A-Fa-f]{2,4}\b")
+SYNTHETIC_ARTIFACT_LABELS = {
+    "robot_class_23_offset10",
+    "deck_map_stream_8_byte_171",
+    "deck_map_stream_10_byte_19",
+    "deck_map_stream_10_byte_125",
+    "data_CB0D_byte6B",
+}
+
+errors: list[str] = []
+
+
+def check(condition: bool, message: str) -> None:
+    if condition:
+        print(f"  PASS  {message}")
+    else:
+        print(f"  FAIL  {message}")
+        errors.append(message)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> int:
+    print("Paradroid project/build lint")
+    print(f"Root: {ROOT}")
+
+    for path in (PACKED_PROJECT, UNPACKED_PROJECT, GOLDEN):
+        check(path.exists(), f"required file exists: {path.relative_to(ROOT)}")
+    if errors:
+        return 1
+
+    check(
+        sha256_file(PACKED_PROJECT) == PACKED_PROJECT_SHA256,
+        "original packed project hash unchanged",
+    )
+    golden = GOLDEN.read_bytes()
+    check(len(golden) == GOLDEN_LEN, f"golden image length = {GOLDEN_LEN}")
+    check(sha256_file(GOLDEN) == GOLDEN_SHA256, "golden image SHA-256 unchanged")
+
+    project = json.loads(UNPACKED_PROJECT.read_text())
+    check(project.get("version") == 2, "project format version 2")
+    check(project.get("origin") == 2049, "project origin = $0801")
+    check(len(gzip.decompress(base64.b64decode(project["raw_data_base64"]))) == GOLDEN_LEN,
+          "project raw_data length = 43777")
+    project_raw = gzip.decompress(base64.b64decode(project["raw_data_base64"]))
+    check(project_raw == golden, "project embedded raw image matches golden byte-for-byte")
+
+    blocks = project.get("blocks", [])
+    block_types = collections.Counter(b.get("type_") for b in blocks)
+    check(block_types.get("Undefined", 0) == 0, "no Undefined blocks remain")
+    external_ranges = sorted(
+        (b["start"], b["end"]) for b in blocks if b.get("type_") == "ExternalFile"
+    )
+    check(
+        external_ranges == [(s, e) for s, e, _, _ in EXPECTED_EXTERNAL],
+        f"expected External File ranges: {external_ranges}",
+    )
+
+    regions = project.get("address_regions", [])
+    region_info = sorted((r["id"], r["file_start"], r["file_end"], r["name"]) for r in regions)
+    expected_regions = [
+        (1, 30719, 38911, "kernal_overlay_src"),
+        (2, 38911, 43007, "data_bank_C000"),
+        (3, 43007, 43775, "sound_overlay_0500"),
+    ]
+    check(region_info == expected_regions, "3 relocated Address Regions unchanged")
+
+    enums = set(project.get("enums", {}))
+    check(enums == EXPECTED_ENUMS, f"project enums: {sorted(enums)}")
+
+    annotations = project.get("annotations", {})
+    counts = collections.Counter()
+    stale_tokens = collections.Counter()
+    line_comments = 0
+    side_comments = 0
+    for ann_key, ann in annotations.items():
+        if not isinstance(ann, dict):
+            continue
+        for key, value in ann.items():
+            counts[key] += 1
+            if key.endswith("_comment") and isinstance(value, str):
+                if key == "user_line_comment":
+                    line_comments += 1
+                elif key == "user_side_comment":
+                    side_comments += 1
+                for m in OLD_AUTO_NAME_RE.findall(value):
+                    stale_tokens[m] += 1
+    check(counts.get("scope", 0) == 170, f"scope annotations = {counts.get('scope', 0)} (expected 170)")
+    check(counts.get("enum_usage", 0) == 87,
+          f"enum_usage annotations = {counts.get('enum_usage', 0)} (expected 87)")
+    check(counts.get("immediate_format", 0) == 278,
+          f"immediate_format annotations = {counts.get('immediate_format', 0)} (expected 278)")
+    check(counts.get("operand_offset", 0) == 10,
+          f"operand_offset annotations = {counts.get('operand_offset', 0)} (expected 10)")
+    check(line_comments == 695, f"line comments = {line_comments} (expected 695)")
+    check(side_comments == 4481, f"side comments = {side_comments} (expected 4481)")
+    check(not stale_tokens,
+          f"no stale pre-rename Auto tokens in comments ({dict(stale_tokens)})")
+
+    labels = project.get("labels", {})
+    label_names = {
+        lbl["name"] for entries in labels.values() for lbl in entries if isinstance(lbl, dict)
+    }
+    leftover_artifacts = sorted(name for name in SYNTHETIC_ARTIFACT_LABELS if name in label_names)
+    check(not leftover_artifacts, f"no synthetic split-table artifact labels remain: {leftover_artifacts}")
+
+    # Build artifacts (tracked in repo) are checked if present.
+    if BUILD_ASM.exists():
+        asm = BUILD_ASM.read_text()
+        binaries = re.findall(r'^\.binary "([^"]+)"', asm, flags=re.MULTILINE)
+        expected_bins = [f"paradroid_{s:04x}_{e:04x}.bin" for _, _, s, e in EXPECTED_EXTERNAL]
+        check(binaries == expected_bins, f"ASM .binary includes match expected assets: {binaries}")
+        for name, (_, _, start_addr, end_addr) in zip(binaries, EXPECTED_EXTERNAL):
+            inc = BUILD_ASM.parent / name
+            check(inc.exists(), f"external include exists: {inc.relative_to(ROOT)}")
+            if inc.exists():
+                start_off = start_addr - 0x801
+                end_off = end_addr - 0x801
+                check(inc.read_bytes() == golden[start_off:end_off + 1],
+                      f"external include matches golden range: {name}")
+        check("PlayerMode .block" in asm and "SoundEvent .block" in asm and "VicLayout .block" in asm,
+              "ASM contains expected enum definitions")
+    else:
+        print("  SKIP  build/paradroid.asm not present (run tools/build.sh)")
+
+    if BUILD_PRG.exists():
+        prg = BUILD_PRG.read_bytes()
+        check(len(prg) == GOLDEN_LEN + 2 and prg[:2] == b"\x01\x08",
+              "build/paradroid.prg has $0801 load header and 43,777-byte payload")
+        check(prg[2:] == golden, "build/paradroid.prg payload matches golden byte-for-byte")
+    else:
+        print("  SKIP  build/paradroid.prg not present (run tools/build.sh)")
+
+    if errors:
+        print(f"\nFAILED: {len(errors)} check(s) failed")
+        return 1
+    print("\nALL CHECKS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

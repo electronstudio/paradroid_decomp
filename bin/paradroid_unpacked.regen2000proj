@@ -4263,13 +4263,6 @@
         "kind": "User"
       }
     ],
-    "@88cf": [
-      {
-        "name": "robot_class_23_offset10",
-        "label_type": "AbsoluteAddress",
-        "kind": "User"
-      }
-    ],
     "@88ff": [
       {
         "name": "deck_map_ptr_lo",
@@ -4396,13 +4389,6 @@
         "kind": "User"
       }
     ],
-    "@90f1": [
-      {
-        "name": "deck_map_stream_8_byte_171",
-        "label_type": "AbsoluteAddress",
-        "kind": "User"
-      }
-    ],
     "@90f8": [
       {
         "name": "deck_map_stream_9",
@@ -4414,20 +4400,6 @@
       {
         "name": "deck_map_stream_10",
         "label_type": "UserDefined",
-        "kind": "User"
-      }
-    ],
-    "@9188": [
-      {
-        "name": "deck_map_stream_10_byte_19",
-        "label_type": "AbsoluteAddress",
-        "kind": "User"
-      }
-    ],
-    "@91f2": [
-      {
-        "name": "deck_map_stream_10_byte_125",
-        "label_type": "AbsoluteAddress",
         "kind": "User"
       }
     ],
@@ -4743,13 +4715,6 @@
       {
         "name": "data_CB0D",
         "label_type": "UserDefined",
-        "kind": "User"
-      }
-    ],
-    "@a377": [
-      {
-        "name": "data_CB0D_byte6B",
-        "label_type": "AbsoluteAddress",
         "kind": "User"
       }
     ],
@@ -7569,13 +7534,15 @@
       "user_side_comment": "Save key code in zp_monitor_key_code for hex_status_editor"
     },
     "@0567": {
-      "user_side_comment": "Key $44 ('D'): pause cursor/editor"
+      "user_side_comment": "Key $44 ('D'): pause cursor/editor",
+      "enum_usage": "KeyCode"
     },
     "@0569": {
       "user_side_comment": "Branch to pause handler"
     },
     "@056b": {
-      "user_side_comment": "Key $41 ('A'): resume cursor/editor"
+      "user_side_comment": "Key $41 ('A'): resume cursor/editor",
+      "enum_usage": "KeyCode"
     },
     "@056d": {
       "user_side_comment": "Other key: keep current pause state"
@@ -7640,13 +7607,15 @@
       "user_side_comment": "Load key code captured by read_key_matrix."
     },
     "@0599": {
-      "user_side_comment": "Is key comma ($9D)? Select previous editable nibble."
+      "user_side_comment": "Is key comma ($9D)? Select previous editable nibble.",
+      "enum_usage": "KeyCode"
     },
     "@059b": {
       "user_side_comment": "Branch to comma handler."
     },
     "@059d": {
-      "user_side_comment": "Is key period ($1D)? Select next editable nibble."
+      "user_side_comment": "Is key period ($1D)? Select next editable nibble.",
+      "enum_usage": "KeyCode"
     },
     "@059f": {
       "user_side_comment": "Branch to period handler."
@@ -7718,13 +7687,15 @@
       "user_side_comment": "Dispatch J ($91) increment / M ($11) decrement; else refresh."
     },
     "@05ce": {
-      "user_side_comment": "Is key J ($91)?"
+      "user_side_comment": "Is key J ($91)?",
+      "enum_usage": "KeyCode"
     },
     "@05d0": {
       "user_side_comment": "Branch to J handler."
     },
     "@05d2": {
-      "user_side_comment": "Is key M ($11)?"
+      "user_side_comment": "Is key M ($11)?",
+      "enum_usage": "KeyCode"
     },
     "@05d4": {
       "user_side_comment": "Branch to M handler."
@@ -7832,7 +7803,8 @@
       "user_side_comment": "Address-pointer edit: J increments, M decrements."
     },
     "@061d": {
-      "user_side_comment": "Is key J ($91)?"
+      "user_side_comment": "Is key J ($91)?",
+      "enum_usage": "KeyCode"
     },
     "@061f": {
       "user_side_comment": "Branch to increment-pointer path."
@@ -8232,14 +8204,15 @@
       "user_side_comment": "Decrement row index; loop while Y>=0 (BPL)."
     },
     "@0707": {
-      "user_side_comment": "No scanned key pressed: return 0."
+      "user_side_comment": "No scanned key pressed: return 0.",
+      "enum_usage": "KeyCode"
     },
     "@070a": {
       "user_line_comment": "Unreferenced graphic/data bytes (245 bytes) between input routine and startup code."
     },
     "@07ff": {
       "user_side_comment": "Disable interrupts during bank switching and memory relocation.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nGame entry point and permanent main loop: switches C64 memory banking, clears\nzero page, copies the screen-text bank and the KERNAL/data/sound overlays into\nRAM, installs RAM vectors and a raster IRQ, then runs the title/attract, game,\ndeath and restart state machine forever.\n\nInputs:  None (entered at $1000 from the packed decrunch stub after unpacking\n         $0801-$B301; expects no register state).\nOutputs: None (never returns); initializes zero page, CPU port $01, RAM vectors\n         $FFFA-$FFFF, VIC-II/CIA interrupt state, and relocated overlay RAM.\nSide Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O enabled, KERNAL ROM\n         banked out so RAM at $E000-$FFFF is visible), enables the raster IRQ\n         at line $5B, resets SP to $01FF on each restart, and continuously\n         updates screen, sound driver, timers, and game state.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nGame entry point: switches to all-RAM CPU banking, clears zero page, copies\nthe screen-text bank and the KERNAL/data/sound overlays into RAM, then falls\nthrough into game_reset_entry to install RAM vectors and the raster IRQ. The\ngame then runs the title/attract, game, death and restart state machine.\n\nInputs:  None (entered at $1000 from the packed decrunch stub after unpacking\n         $0801-$B301; expects no register state).\nOutputs: None directly; initializes zero page and relocated overlay RAM, then\n         falls through into game_reset_entry at $1078.\nSide Effects: Uses CPU port $01=$24 while copying RAM under BASIC/KERNAL/I/O;\n         clears zp $02-$FF, copies screen text/overlays; clobbers A/X/Y/flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 2166
     },
     "@0802": {
@@ -8355,7 +8328,7 @@
     },
     "@0877": {
       "user_side_comment": "Re-enable BASIC/I/O banking so RAM under KERNAL (overlay/vectors) becomes accessible.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRESET-vector entry into the main loop: re-establishes CPU banking, VIC-II bank 1,\nRAM vectors and raster IRQ setup, then falls through into the attract/restart loop\nat $10D3.\n\nInputs:  None (entered via RESET vector $FFFC/$FFFD installed by game_entry at\n         $109C-$10A3; no register state required).\nOutputs: None (never returns); configures CPU port $01, CIA2 PA0-PA1, RAM vectors\n         $FFFA-$FFFF and VIC-II/CIA interrupt state, then falls through to $10D3.\nSide Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O on, KERNAL ROM banked out),\n         selects VIC-II bank 1 ($4000-$7FFF), enables the raster IRQ at line $5B,\n         disables CIA1/CIA2 interrupts, enables IRQs, sets sprite multicolor 0=$F0.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRESET-vector entry into the main loop: re-establishes CPU banking, VIC-II\nbank 1, RAM vectors and raster IRQ setup, then falls through into the\nattract/restart loop at $10D3.\n\nInputs:  None (entered via RESET vector $FFFC/$FFFD installed during the\n         initial game_entry flow at $109C-$10A3; no register state required).\nOutputs: None (never returns); configures CPU port $01, CIA2 PA0-PA1, RAM\n         vectors $FFFA-$FFFF, VIC-II/CIA interrupt state, then enters $10D3.\nSide Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O on, KERNAL ROM banked\n         out), selects VIC-II bank 1 ($4000-$7FFF), enables the raster IRQ at\n         line $5B, disables CIA1/CIA2 interrupts, enables IRQs, sets sprite\n         multicolor 0=$F0.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 2257
     },
     "@087a": {
@@ -8447,7 +8420,7 @@
     },
     "@08d2": {
       "user_side_comment": "Attract/restart loop entry (reached from $123C and $14D3): reset SP to $01FF and clear state.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nAttract/restart state-machine entry: resets the stack and sprite/sound state,\nruns the title screen and attract sequence, installs the raster IRQ vector,\nwaits for fire to start a new game, initializes the deck and sprite/object\nstate, and contains the per-frame game update body used by the $142E main loop.\n\nInputs:  None (entered at $10D3 from reset/restart flow and jumps at $123C and\n         $14D3); uses zero-page game state and input flags updated by the\n         frame service and raster IRQ.\nOutputs: None directly (never returns); initializes zero-page state, deck and\n         object tables, screen buffers, sprite state and sound commands, then\n         enters the $142E main loop or the $14D6 game-over sequence.\nSide Effects: Resets SP to $01FF, toggles VIC-II sprites ($D015), changes\n         sprite multicolor ($D026), reads SID oscillator 3 ($D41B), sends sound\n         driver commands via zp_sound_command, installs RAM IRQ vector $FFFE/$FFFF =\n         irq_raster_stage0_5b, writes mode bytes $6F55/$6F1C, clears screen\n         buffers, draws text records, and updates screen/game state.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nAttract/restart state-machine entry: resets the stack and sound/sprite state,\nruns title setup and the attract sequence, installs the raster IRQ vector,\nwaits for fire to start a new game, initializes deck/object/sprite state, and\nthen enters the main gameplay body shared with game_loop_frame_sync ($142E).\n\nInputs:  None (entered at $10D3 from reset/restart flow and jumps at $123C and\n         $14D3); uses zero-page game state and input flags updated by frame\n         service and the raster IRQ.\nOutputs: None directly (never returns); initializes zero-page state, deck and\n         object tables, screen buffers, sprite state and sound commands, then\n         enters game_loop_frame_sync or the game-over console path at $14D6.\nSide Effects: Resets SP to $01FF, toggles VIC-II sprites ($D015), sets sprite\n         multicolor ($D026), reads SID oscillator 3 ($D41B), sends sound\n         commands via zp_sound_command, installs IRQ vector $FFFE/$FFFF =\n         irq_raster_stage0_5b, patches VIC operands $6F55/$6F1C, clears screen\n         buffers, draws text records, and updates screen/game state.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
     },
     "@08d4": {
       "user_side_comment": "Reset stack pointer to $01FF on each restart/attract entry."
@@ -8485,6 +8458,9 @@
     },
     "@08f3": {
       "user_side_comment": "Re-enable IRQs."
+    },
+    "@08f4": {
+      "enum_usage": "VicLayout"
     },
     "@08f6": {
       "user_side_comment": "Set game mode/state byte $6F55 = $21."
@@ -8626,6 +8602,9 @@
     "@097b": {
       "user_side_comment": "Update/wait frame via $1545."
     },
+    "@097e": {
+      "enum_usage": "VicLayout"
+    },
     "@0980": {
       "user_side_comment": "Set game mode byte $6F55 = $2D."
     },
@@ -8682,7 +8661,8 @@
       "user_side_comment": "Otherwise advance to next attract screen at $1184."
     },
     "@0a41": {
-      "user_side_comment": "New-game entry: set mode byte $6F55=$21 and rebuild game state."
+      "user_side_comment": "New-game entry: set mode byte $6F55=$21 and rebuild game state.",
+      "enum_usage": "VicLayout"
     },
     "@0a46": {
       "immediate_format": {
@@ -8713,7 +8693,7 @@
       "enum_usage": "SoundEvent"
     },
     "@0a6c": {
-      "user_side_comment": "Set status/screen selector zp_sound_trigger = 6."
+      "user_side_comment": "Queue SoundEvent.NEW_GAME_START ($06)."
     },
     "@0a6e": {
       "user_side_comment": "Jump to new-game initialisation at $1289."
@@ -8722,7 +8702,7 @@
       "user_side_comment": "Delay loop: 10 * $C8 (200) calls to $3E94."
     },
     "@0a7e": {
-      "user_side_comment": "Finish transition, set selector $0B, call $3816."
+      "user_side_comment": "Finish transition, queue SoundEvent.TEXT_STREAM_A ($0B), call $3816."
     },
     "@0a81": {
       "enum_usage": "SoundEvent"
@@ -8775,6 +8755,9 @@
     },
     "@0b25": {
       "user_side_comment": "Set animation counter zp_scratch_78=$60; mode $2F; setup via $27E5."
+    },
+    "@0b29": {
+      "enum_usage": "VicLayout"
     },
     "@0b31": {
       "enum_usage": "SoundEvent"
@@ -8842,6 +8825,9 @@
     "@0bc9": {
       "user_side_comment": "Clear completion flag on entering mobile mode."
     },
+    "@0bd1": {
+      "enum_usage": "VicLayout"
+    },
     "@0bd6": {
       "user_side_comment": "Enter main frame loop at $142E."
     },
@@ -8881,7 +8867,7 @@
     },
     "@0c2d": {
       "user_side_comment": "Wait for raster IRQ frame stage to clear zp_frame_sync_flag before updating the frame.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nMain gameplay frame-sync dispatcher: waits for the raster IRQ frame flag\nzp_frame_sync_flag to clear, services the scrolling viewport, and routes between normal\ngameplay, pending robot transfer, player respawn, influence-device destruction\n(debris animation then TRANSMISSION TERMINATED restart), and the game-over\nconsole sequence (selection loop, VIC-II save/restore, MOBILE-mode re-entry).\n\nInputs:  zp_frame_sync_flag = raster IRQ frame-sync flag; robot_slot_energy = player robot energy/active\n         marker; robot_slot_type = player robot type (0 = influence device); zp_completion_flag =\n         console/transfer completion flag; zp_frame_counter = frame counter; joystick\n         state decoded by read_joystick_port2 into zp_joystick_y/zp_joystick_x/zp_fire_state;\n         current VIC-II sprite state read via read_sprite_state.\nOutputs: Normal path updates viewport/screen/color RAM via callees and jumps to\n         $13DA or $134F; respawn path jumps to player_robot_destroyed_respawn\n         ($1573); influence-device destruction path clears zp_vel_x_hi/zp_vel_y_hi, sets\n         zp_scratch_78/zp_sound_trigger=$13, programs/animates sprites 0-7 via sprite-state\n         callees, calls display_transmission_terminated_screen and jumps to\n         $10D3; game-over console path saves/restores zp_frame_counter via zp_saved_frame_counter, sets\n         smc_irq_stage2_d018_operand=$2D then $2F, smc_irq_stage1_d016_operand=$C0, zp_sound_trigger_slot1=$16, zp_robot_type_index/zp_player_mode=0, loops on\n         console state zp_console_state, saves/restores VIC-II state, calls\n         enter_mobile_mode and clear_text_record_pointers, then jumps to\n         game_loop_frame_sync ($142E).\nSide Effects: Busy-waits on raster IRQ updates to zp_frame_sync_flag; reads SID oscillator 3\n         ($D41B) for sprite jitter; writes VIC-II sprite registers, shadow\n         pointers, screen/color RAM and custom charset glyphs via callees;\n         modifies console text pointer tables; clobbers A/X/Y and flags; never\n         returns to caller (all exits are JMPs to loop entries).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nMain gameplay frame-sync dispatcher: waits for the raster IRQ frame flag\nzp_frame_sync_flag to clear, services the scrolling viewport, and routes between\nnormal gameplay, pending robot transfer, player respawn, influence-device\ndestruction (debris animation then TRANSMISSION TERMINATED restart), and the\ngame-over console sequence (selection loop, VIC-II save/restore, MOBILE re-entry).\n\nInputs:  zp_frame_sync_flag = raster IRQ frame-sync flag;\n         robot_slot_energy = player robot energy/active marker;\n         robot_slot_type = player robot type (0 = influence device);\n         zp_completion_flag = console/transfer completion flag;\n         zp_frame_counter = frame counter; joystick state decoded by\n         read_joystick_port2 into zp_joystick_y/zp_joystick_x/zp_fire_state;\n         current sprite state read via read_sprite_state.\nOutputs: Normal path updates viewport/screen/color RAM via callees and jumps\n         to the gameplay loop at $13DA or the lift/deck path at $134F; respawn\n         path jumps to player_robot_destroyed_respawn ($1573). Influence-device\n         destruction clears zp_vel_x_hi/zp_vel_y_hi, sets zp_scratch_78=6 and\n         SoundEvent.DEBRIS_ANIMATION, animates sprites 0-7 via sprite-state\n         callees, calls display_transmission_terminated_screen and restarts at\n         $10D3. Game-over console path saves/restores zp_frame_counter via\n         zp_saved_frame_counter, patches smc_irq_stage2_d018_operand to\n         VicLayout.SCREEN_4800_CHARSET_7000 then SCREEN_4800_CHARSET_7800 and\n         smc_irq_stage1_d016_operand to $C0, queues SoundEvent.CONFIRM_EXIT in\n         slot 1, clears zp_robot_type_index/zp_player_mode, loops on\n         zp_console_state, restores VIC state, calls enter_mobile_mode and\n         clear_text_record_pointers, then jumps back to game_loop_frame_sync.\nSide Effects: Busy-waits on raster IRQ updates to zp_frame_sync_flag; reads\n         SID oscillator 3 ($D41B) for sprite jitter; writes VIC-II sprite\n         registers, shadow pointers, screen/color RAM and custom charset glyphs\n         via callees; modifies console text pointer tables; clobbers A/X/Y and\n         flags; never returns to caller (all exits are JMPs to loop entries).\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
     },
     "@0c2f": {
       "user_side_comment": "Busy-wait until frame-sync flag zp_frame_sync_flag is clear."
@@ -8946,7 +8932,7 @@
       "user_side_comment": "Set outer animation counter zp_scratch_78 = 6 (sprites 6..0 receive debris copies)."
     },
     "@0c68": {
-      "user_side_comment": "Set event/sound selector zp_sound_trigger = $13.",
+      "user_side_comment": "Queue SoundEvent.DEBRIS_ANIMATION ($13).",
       "enum_usage": "SoundEvent"
     },
     "@0c6c": {
@@ -9021,17 +9007,19 @@
       "user_side_comment": "Save VIC-II sprite/display state before console view."
     },
     "@0cdf": {
-      "user_side_comment": "Set display/mode byte smc_irq_stage2_d018_operand = $2D (console/game-over view)."
+      "user_side_comment": "Set display/mode byte smc_irq_stage2_d018_operand = $2D (console/game-over view).",
+      "enum_usage": "VicLayout"
     },
     "@0ce4": {
       "user_side_comment": "Set status/event byte zp_sound_trigger_slot1 = $16.",
       "enum_usage": "SoundEvent"
     },
     "@0ce8": {
-      "user_side_comment": "Initialize console state zp_console_state = $C0 (init request + selector active)."
+      "user_side_comment": "Initialize console state zp_console_state = $C0 (INIT_AND_SELECTOR).",
+      "enum_usage": "ConsoleState"
     },
     "@0cea": {
-      "user_side_comment": "Init console state $C0 (bit6 init request + bit7 selector active)."
+      "user_side_comment": "Init console state ConsoleState.INIT_AND_SELECTOR."
     },
     "@0cec": {
       "user_side_comment": "Clear robot ID index zp_robot_type_index and input-edge latch zp_player_mode."
@@ -9108,7 +9096,8 @@
       "user_side_comment": "Clear console text pointer tables at $4400/$4500."
     },
     "@0d37": {
-      "user_side_comment": "Restore display/mode byte smc_irq_stage2_d018_operand = $2F."
+      "user_side_comment": "Restore display/mode byte smc_irq_stage2_d018_operand = $2F.",
+      "enum_usage": "VicLayout"
     },
     "@0d3c": {
       "user_side_comment": "Set raster/display parameter smc_irq_stage1_d016_operand = $C0."
@@ -9219,7 +9208,7 @@
       "user_side_comment": "Redraw ID digits for type 0 (001) into sprite pattern block 7"
     },
     "@0dab": {
-      "user_side_comment": "Latch sound/event code $12",
+      "user_side_comment": "Queue SoundEvent.ROBOT_DESTROYED ($12).",
       "enum_usage": "SoundEvent"
     },
     "@0daf": {
@@ -9517,7 +9506,7 @@
       "enum_usage": "SoundEvent"
     },
     "@0fea": {
-      "user_side_comment": "Latch event/sound trigger $17"
+      "user_side_comment": "Queue SoundEvent.DECK_CLEARED ($17)."
     },
     "@0fee": {
       "user_side_comment": "If zp_robot_count == 0, raise completion flag zp_completion_flag"
@@ -10100,7 +10089,7 @@
       "user_side_comment": "Same contact as previous frame: return without repeating effect"
     },
     "@127a": {
-      "user_side_comment": "Latch melee sound/event code $1A",
+      "user_side_comment": "Queue SoundEvent.MELEE_ROBOT ($1A).",
       "enum_usage": "SoundEvent"
     },
     "@127e": {
@@ -10176,7 +10165,7 @@
       "user_side_comment": "Deactivate collided object slot and release its sprite"
     },
     "@1314": {
-      "user_side_comment": "Latch sound/event code $19",
+      "user_side_comment": "Queue SoundEvent.MELEE_DEBRIS ($19).",
       "enum_usage": "SoundEvent"
     },
     "@1319": {
@@ -10192,7 +10181,7 @@
       "enum_usage": "SoundEvent"
     },
     "@1328": {
-      "user_side_comment": "Store sound/event code $19"
+      "user_side_comment": "Store SoundEvent.MELEE_DEBRIS in slot 0."
     },
     "@132b": {
       "user_side_comment": "Resolve robot slot matching sprite zp_sprite_index into zp_loop_counter",
@@ -10960,11 +10949,11 @@
       "user_side_comment": "Paint marker color at active column"
     },
     "@15ea": {
-      "user_side_comment": "Queue sound/event $0A",
+      "user_side_comment": "Queue SoundEvent.PANEL_CURSOR_HIT ($0A).",
       "enum_usage": "SoundEvent"
     },
     "@15ec": {
-      "user_side_comment": "Store sound/event trigger zp_sound_trigger"
+      "user_side_comment": "Store SoundEvent.PANEL_CURSOR_HIT in slot 0."
     },
     "@15ee": {
       "user_side_comment": "Return"
@@ -12559,7 +12548,7 @@
     },
     "@1a9c": {
       "user_side_comment": "Save VIC-II sprite/display register state before switching screens",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRun the robot-transfer sequence: save VIC-II sprite state, show the initial\nmessage and player/target robot panels, wait for fire release, configure the\nraster split for the transfer screen, then repeat the title/Influence duel\nuntil a valid head-color selection is resolved. A selection of $F8 (background\ncolor / no match) draws the no-match message and plays a 64-frame animation\nbefore retrying; otherwise resolve_robot_transfer_result completes the transfer\nand plays the result animation.\n\nInputs:  zp_target_robot_slot = target robot slot index (nonzero); robot_slot_type/robot_slot_sprite_index/robot_slot_energy = robot\n         type, sprite-slot and energy tables; fire button state via\n         wait_for_fire_release; screen_str_69CB/screen_str_69A4 text records;\n         pattern_defs_6C6C charset animation records.\nOutputs: Transfer resolved via resolve_robot_transfer_result (player robot/score\n         updated, or target cleared/released); zp_sound_trigger = $1B or $0E, zp_sound_trigger_slot1 = $09\n         event/sound codes; raster stage-2 SMC operands smc_irq_stage1_d016_operand = $D0 and\n         smc_irq_stage2_d018_operand = $2F; VIC-II $D015 = $00 during the duel; zp_scratch_78 = 0 after the\n         retry animation; $4400/$4500 text pointer tables cleared per round.\nSide Effects: Writes screen/color RAM and VIC-II registers via callees (and\n         $D015 directly), patches self-modifying raster IRQ operands at $6F1C/\n         $6F55, polls CIA1 joystick, waits frames, and plays sound/events;\n         clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRun the robot-transfer sequence: save VIC-II sprite state, show the initial\nmessage and player/target robot panels, wait for fire release, configure the\nraster split for the transfer screen, then repeat the title/Influence duel\nuntil a valid head-color selection is resolved. A selection of $F8 (background\ncolor / no match) draws the no-match message and plays a 64-frame animation\nbefore retrying; otherwise resolve_robot_transfer_result completes the transfer\nand plays the result animation.\n\nInputs:  zp_target_robot_slot = target robot slot index (nonzero);\n         robot_slot_type/robot_slot_sprite_index/robot_slot_energy = robot\n         type, sprite-slot and energy tables; fire button state via\n         wait_for_fire_release; screen_str_69CB/screen_str_69A4 text records;\n         pattern_defs_6C6C charset animation records.\nOutputs: Transfer resolved via resolve_robot_transfer_result (player robot/score\n         updated, or target cleared/released); queues SoundEvent.TIMEOUT or\n         SoundEvent.TRANSFER_NO_MATCH in slot 0 and SoundEvent.TRANSFER_RETRY in\n         slot 1; raster SMC operands smc_irq_stage1_d016_operand=$D0 and\n         smc_irq_stage2_d018_operand=VicLayout.SCREEN_4800_CHARSET_7800;\n         VIC-II $D015=$00 during the duel; zp_scratch_78=0 after retry\n         animation; $4400/$4500 text pointer tables cleared per round.\nSide Effects: Writes screen/color RAM and VIC-II registers via callees (and\n         $D015 directly), patches self-modifying raster IRQ operands at\n         $6F1C/$6F55, polls CIA1 joystick, waits frames, and plays sound/events;\n         clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 6912
     },
     "@1a9f": {
@@ -12590,7 +12579,8 @@
       "user_side_comment": "Patch stage-2 LDA at $6F1B (smc_irq_stage1_d016_operand = $D0)"
     },
     "@1ab1": {
-      "user_side_comment": "VIC $D018 layout $2F (screen $4800, charset $7800)"
+      "user_side_comment": "VIC $D018 layout $2F (screen $4800, charset $7800)",
+      "enum_usage": "VicLayout"
     },
     "@1ab3": {
       "user_side_comment": "Patch stage-2 LDA at $6F54 (smc_irq_stage2_d018_operand = $2F)"
@@ -12605,21 +12595,21 @@
       "user_side_comment": "Retry entry: clear text-record pointer tables $4400/$4500"
     },
     "@1abe": {
-      "user_side_comment": "Queue sound/event $09",
+      "user_side_comment": "Queue SoundEvent.TRANSFER_RETRY ($09).",
       "enum_usage": "SoundEvent"
     },
     "@1ac0": {
-      "user_side_comment": "Store sound/event code zp_sound_trigger_slot1 = $09"
+      "user_side_comment": "Store SoundEvent.TRANSFER_RETRY in slot 1."
     },
     "@1ac2": {
       "user_side_comment": "Initialize overlay title-screen backdrop at $E010"
     },
     "@1ac5": {
-      "user_side_comment": "Queue sound/event $1B",
+      "user_side_comment": "Queue SoundEvent.TIMEOUT ($1B).",
       "enum_usage": "SoundEvent"
     },
     "@1ac7": {
-      "user_side_comment": "Store sound/event code zp_sound_trigger = $1B"
+      "user_side_comment": "Store SoundEvent.TIMEOUT in slot 0."
     },
     "@1ac9": {
       "user_side_comment": "Run Influence robot-transfer duel until completion"
@@ -12649,11 +12639,11 @@
       "user_side_comment": "Draw no-match message record screen_str_69A4"
     },
     "@1ad9": {
-      "user_side_comment": "Queue sound/event $0E",
+      "user_side_comment": "Queue SoundEvent.TRANSFER_NO_MATCH ($0E).",
       "enum_usage": "SoundEvent"
     },
     "@1adb": {
-      "user_side_comment": "Store sound/event code zp_sound_trigger = $0E"
+      "user_side_comment": "Store SoundEvent.TRANSFER_NO_MATCH in slot 0."
     },
     "@1add": {
       "user_side_comment": "64-frame no-match animation count"
@@ -13385,7 +13375,7 @@
       "user_side_comment": "Draw lift status text record."
     },
     "@1e93": {
-      "user_side_comment": "Queue sound/event trigger $16 in zp_sound_trigger_slot1.",
+      "user_side_comment": "Queue SoundEvent.CONFIRM_EXIT ($16) in slot 1.",
       "enum_usage": "SoundEvent"
     },
     "@1e97": {
@@ -13455,7 +13445,8 @@
       "user_side_comment": "Set IRQ stage-1 $D016 base operand smc_irq_stage1_d016_operand = $C0 (multicolor off for gameplay split)."
     },
     "@1efb": {
-      "user_side_comment": "Set IRQ stage-2 $D018 layout operand smc_irq_stage2_d018_operand = $21 for gameplay view."
+      "user_side_comment": "Set IRQ stage-2 $D018 layout operand smc_irq_stage2_d018_operand = $21 for gameplay view.",
+      "enum_usage": "VicLayout"
     },
     "@1f00": {
       "user_side_comment": "Restore VIC-II sprite/display state saved at routine entry."
@@ -13493,7 +13484,7 @@
       "user_side_comment": "Temporarily hold destination deck in zp_scratch_0F"
     },
     "@1f18": {
-      "user_side_comment": "Queue sound/event $10 while remapping old deck",
+      "user_side_comment": "Queue SoundEvent.DECK_CHANGE ($10) while remapping old deck.",
       "enum_usage": "SoundEvent"
     },
     "@1f1c": {
@@ -13509,7 +13500,7 @@
       "user_side_comment": "Remap new deck tile rectangle on screen"
     },
     "@1f26": {
-      "user_side_comment": "Queue sound/event $10 in sound trigger slot 0",
+      "user_side_comment": "Queue SoundEvent.DECK_CHANGE ($10) in slot 0.",
       "enum_usage": "SoundEvent"
     },
     "@1f2a": {
@@ -14220,7 +14211,8 @@
       "scope": 8531
     },
     "@2122": {
-      "user_side_comment": "VIC memory map value: screen at $0800, charset at $3800"
+      "user_side_comment": "VIC memory map value: screen at $0800, charset at $3800",
+      "enum_usage": "VicLayout"
     },
     "@2124": {
       "user_side_comment": "VIC-II memory control: screen/charset pointers"
@@ -15073,10 +15065,11 @@
     },
     "@2403": {
       "user_side_comment": "Load console state byte zp_console_state.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nConsole state dispatcher for the deck console view: initializes the console\npanel when zp_console_state bit 6 is set, runs the 4-entry vertical sprite selector when\nbit 7 is set, or dispatches zp_console_state values 0-4 through handler_table_6BE1 via a\nself-modified JMP.\n\nInputs:  zp_console_state = console state byte (bit 6 init request, bit 7 selector active,\n         bits 0-3 state/selection); zp_joystick_y = vertical joystick axis (-1 up,\n         +1 down, 0 centered); zp_fire_state = fire state ($00 pressed, $10 released);\n         robot_slot_type = saved robot ID; zp_deck_level/zp_deck_index/zp_destruction_counter = status panel values.\nOutputs: zp_console_state = updated state (bit 6 cleared on init; bit 7 stripped on fire\n         leaving selection 0-3); zp_sprite_index..zp_sprite_pointer = sprite state scratch; zp_robot_type_index =\n         robot ID index; zp_console_page_index = 0 on selector updates; zp_background_color_shadow = $F8; zp_sound_trigger =\n         $15 on selection move, $16 on fire.\nSide Effects: Rewrites VIC-II sprite registers from object_defs_6B89, clears and\n         recolors map viewport rows 8-24, redraws the console status panel and\n         screen_str_69E4 text record, and patches the JMP operand at\n         $2C22/$2C23; clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nConsole state dispatcher for the deck console view: initializes the console\npanel when ConsoleState.INIT_REQUEST is set, runs the 4-entry vertical sprite\nselector when bit 7 is set, or dispatches zp_console_state values 0-4 through\nhandler_table_6BE1 via a self-modified JMP.\n\nInputs:  zp_console_state = console state byte (INIT_REQUEST bit 6,\n         SELECTOR_ACTIVE bit 7, low nibble state/selection);\n         zp_joystick_y = vertical joystick axis (-1 up, +1 down, 0 centered);\n         zp_fire_state = fire state ($00 pressed, $10 released);\n         robot_slot_type = saved robot ID;\n         zp_deck_level/zp_deck_index/zp_destruction_counter = status panel values.\nOutputs: zp_console_state = updated state (init bit cleared on init; bit 7\n         stripped on fire leaving selection 0-3); sprite state scratch in\n         zp_sprite_index..zp_sprite_pointer; zp_robot_type_index = robot ID\n         index; zp_console_page_index = 0 on selector updates;\n         zp_background_color_shadow = $F8; queues SoundEvent.SELECTION_MOVE or\n         SoundEvent.CONFIRM_EXIT on move/fire.\nSide Effects: Rewrites VIC-II sprite registers from object_defs_6B89, clears\n         and recolors map viewport rows 8-24, redraws the console status panel\n         and screen_str_69E4 text record, and patches the JMP operand at\n         $2C22/$2C23; clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
     },
     "@2405": {
-      "user_side_comment": "Test bit 6: console view initialization requested."
+      "user_side_comment": "Test bit 6: console view initialization requested.",
+      "enum_usage": "ConsoleState"
     },
     "@2407": {
       "user_side_comment": "Bit 6 set -> run console display/sprite setup."
@@ -15199,7 +15192,8 @@
       "user_side_comment": "Down pressed: load state and test upper clamp $83."
     },
     "@246a": {
-      "user_side_comment": "State >= $83 (selection 3) -> clamp, no move."
+      "user_side_comment": "State >= $83 (selection 3) -> clamp, no move.",
+      "enum_usage": "ConsoleState"
     },
     "@246e": {
       "user_side_comment": "Advance console selection state."
@@ -15208,7 +15202,8 @@
       "user_side_comment": "A still holds old state; +1 gives old selected sprite slot (1-4)."
     },
     "@2473": {
-      "user_side_comment": "Mask to sprite slot index 0-3."
+      "user_side_comment": "Mask to sprite slot index 0-3.",
+      "enum_usage": "ConsoleState"
     },
     "@2475": {
       "user_side_comment": "Store old selected sprite index in zp_sprite_index."
@@ -15232,6 +15227,9 @@
     "@2489": {
       "user_side_comment": "Up pressed: load state and test lower clamp $81."
     },
+    "@248b": {
+      "enum_usage": "ConsoleState"
+    },
     "@248d": {
       "user_side_comment": "State < $81 (selection 0) -> clamp, no move."
     },
@@ -15245,7 +15243,8 @@
       "user_side_comment": "Compute selected sprite slot = (state & $0F) + 1."
     },
     "@2496": {
-      "user_side_comment": "Extract current selection index 0-3."
+      "user_side_comment": "Extract current selection index 0-3.",
+      "enum_usage": "ConsoleState"
     },
     "@2499": {
       "user_side_comment": "Offset by 1 -> sprite slots 1-4."
@@ -15277,6 +15276,9 @@
     "@24af": {
       "user_side_comment": "Strip bit 7 and keep selection index in low nibble."
     },
+    "@24b1": {
+      "enum_usage": "ConsoleState"
+    },
     "@24b3": {
       "user_side_comment": "Store committed state 0-3."
     },
@@ -15293,7 +15295,8 @@
       "scope": 9412
     },
     "@24bc": {
-      "user_side_comment": "Set bit 6 (transition) and bit 7 (exit requested)."
+      "user_side_comment": "Set bit 6 (transition) and bit 7 (exit requested).",
+      "enum_usage": "ConsoleState"
     },
     "@24be": {
       "user_side_comment": "Store updated console state back to zp_console_state."
@@ -16264,7 +16267,8 @@
       "user_side_comment": "Perform setup only on first console frame (zp_console_page_index == 0)."
     },
     "@280b": {
-      "user_side_comment": "Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F."
+      "user_side_comment": "Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.",
+      "enum_usage": "VicLayout"
     },
     "@2810": {
       "user_side_comment": "Restore saved background color shadow from $02D3."
@@ -16322,7 +16326,8 @@
       "scope": 10398
     },
     "@286c": {
-      "user_side_comment": "Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F."
+      "user_side_comment": "Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.",
+      "enum_usage": "VicLayout"
     },
     "@2871": {
       "user_side_comment": "Point zp_ptr_data_lo/zp_ptr_data_hi at fixed_map_stream ($F180).",
@@ -16600,7 +16605,8 @@
     "@29a3": {
       "user_side_comment": "Patch stage-2 IRQ LDA #$2F operand at $6F55 to $2D (charset $7000).",
       "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nConfigure the VIC-II raster-split state for text/console screens: charset\n$7000 in stage 2, white background, multicolor off and zero scroll bits.\n\nInputs:  None\nOutputs: smc_irq_stage2_d018_operand = $2D (SMC operand of IRQ stage-2 LDA #$2F at $6F54, selecting\n         VIC $D018 screen $4800 / charset $7000); zp_background_color_shadow = $F1 (background\n         color 0 = white); smc_irq_stage1_d016_operand = $C0 (SMC operand of IRQ stage-1 LDA #$D0\n         at $6F1B, clearing VIC $D016 multicolor); zp_vic_x_scroll = $00 and zp_vic_y_scroll =\n         $00 (X/Y scroll and CSEL shadow bits).\nSide Effects: Patches IRQ handler immediates at $6F55 and $6F1C; subsequent\n         raster stage 1/2 interrupts write the new VIC $D016/$D018/$D021\n         values. Clobbers A and processor flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
-      "scope": 10679
+      "scope": 10679,
+      "enum_usage": "VicLayout"
     },
     "@29a8": {
       "user_side_comment": "Set background color shadow zp_background_color_shadow = $F1 (white)."
@@ -16613,7 +16619,7 @@
     },
     "@29b8": {
       "user_side_comment": "Dispatch on mode zp_player_mode: 0=TRANSFER, 1=WEAPON, 2=wait, $80=MOBILE.",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPer-frame fire-button mode handler: implements the zp_player_mode mode state machine\n(0 = TRANSFER displayed while fire held, 1 = WEAPON held/firing, 2 = fire\nheld with no direction waiting 8 frames, $80 = MOBILE default). Updates\nzp_player_mode and the 8-frame timer zp_mode_hold_timer, draws the current mode label through\ndraw_text_record (\"MOBILE\" $698A, \"WEAPON\" $6997, \"TRANSFER\" $697D), and\ncalls fire_player_weapon while fire is held in the weapon states.\n\nInputs:  zp_player_mode = current mode (0, 1, 2, $80); zp_joystick_y = vertical joystick\n         axis; zp_joystick_x = horizontal joystick axis; zp_fire_state = fire button state\n         ($00 pressed, $10 released); mode_timer_reload_value = constant 8 (immediate operand\n         byte of enter_mobile_mode's LDA #$08).\nOutputs: zp_player_mode = updated mode; zp_mode_hold_timer = mode timer (8 or decremented);\n         status text record drawn at row 2, column 2 on mode changes.\nSide Effects: Draws screen text via draw_text_record; calls fire_player_weapon which\n         updates weapon/sprite state; clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nPer-frame fire-button mode handler: implements the zp_player_mode state machine\n(PlayerMode.TRANSFER while fire is held, WEAPON held/firing, WAIT when fire is\nheld with no direction for 8 frames, MOBILE default). Updates zp_player_mode\nand the 8-frame timer zp_mode_hold_timer, draws the current mode label via\ndraw_text_record (\"MOBILE\" $698A, \"WEAPON\" $6997, \"TRANSFER\" $697D), and\ncalls fire_player_weapon while fire is held in the weapon states.\n\nInputs:  zp_player_mode = current PlayerMode; zp_joystick_y = vertical joystick\n         axis; zp_joystick_x = horizontal joystick axis; zp_fire_state = fire\n         button state ($00 pressed, $10 released); mode_timer_reload_value =\n         constant 8 (immediate operand byte of enter_mobile_mode's LDA #$08).\nOutputs: zp_player_mode = updated PlayerMode; zp_mode_hold_timer = mode timer\n         (8 or decremented); status text record drawn at row 2, column 2 on\n         mode changes.\nSide Effects: Draws screen text via draw_text_record; calls fire_player_weapon\n         which updates weapon/sprite state; clobbers A, X, Y and flags.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 10780
     },
     "@29ba": {
@@ -17990,7 +17996,7 @@
       "enum_usage": "SoundEvent"
     },
     "@2fbe": {
-      "user_side_comment": "Queue sound/event trigger $0F in zp_sound_trigger"
+      "user_side_comment": "Queue SoundEvent.STATIC_SHAKE ($0F)."
     },
     "@2fc0": {
       "user_side_comment": "Animate custom glyph frames; zp_frame_counter bit 0 gates to even frames"
@@ -18055,7 +18061,7 @@
       "enum_usage": "SoundEvent"
     },
     "@2fff": {
-      "user_side_comment": "Queue sound/event trigger $05 in zp_sound_trigger"
+      "user_side_comment": "Queue SoundEvent.TRANSMISSION_TERMINATED ($05)."
     },
     "@3003": {
       "user_side_comment": "Hold counter zp_scratch_78 = $58 (88 passes)"
@@ -19440,11 +19446,11 @@
       "user_side_comment": "Nonzero low bits -> return"
     },
     "@362c": {
-      "user_side_comment": "Set screen/status selector $1C",
+      "user_side_comment": "Queue SoundEvent.ENERGY_BLINK ($1C).",
       "enum_usage": "SoundEvent"
     },
     "@362e": {
-      "user_side_comment": "Store selector in zp_sound_trigger"
+      "user_side_comment": "Store SoundEvent.ENERGY_BLINK in slot 0."
     },
     "@3630": {
       "user_side_comment": "Return"
@@ -19812,7 +19818,7 @@
       "user_line_comment": "Screen RAM row 7 base ($4800 + 7*$28 = $4918); target of screen_row_base_hi/lo entry 7."
     },
     "@413f": {
-      "user_line_comment": "Screen RAM row 8 base ($4800 + 8*$28 = $4940) and start of the 17-row map viewport ($4940-$4BE7); used as screen work pointer base and screen_row_base_hi/lo entry 8. Xref from $3998 is an initial SMC operand artifact (patched at $3999/$399A)."
+      "user_line_comment": "Screen RAM row 8 base ($4800 + 8*$28 = $4940) and start of the 17-row map viewport ($4940-$4BE7); used as a screen work pointer base and as screen_row_base_hi/lo entry 8."
     },
     "@4167": {
       "user_line_comment": "Screen RAM row 9 base ($4800 + 9*$28 = $4968); target of screen_row_base_hi/lo entry 9."
@@ -19893,13 +19899,13 @@
       "user_line_comment": "C64 sprite graphics (20 x 64-byte sprites, $4C00-$50FF); data only, no static CPU references."
     },
     "@48ff": {
-      "user_line_comment": "Continuation of screen-text record bank from $4000; copied to $DC00-$DED9; ends with $FF terminator at $53D9."
+      "user_line_comment": "Continuation of screen-text record bank from $4000 (3-page copy to $DC00-$DEFF); record data ends with $FF terminator at $53D9. Bytes $5200-$53FF are later reused as sprite_pattern_workspace."
     },
     "@49ff": {
-      "user_line_comment": "Base of 512-byte dynamic robot sprite-pattern workspace ($5200-$53FF; 8 slots x $40 bytes indexed by sprite index); zero-filled at attract restart and rebuilt in VIC bank 1."
+      "user_line_comment": "Runtime alias for the robot sprite-pattern workspace ($5200-$53FF; 8 slots x $40 bytes indexed by sprite index). Initial bytes are part of screen_text_bank_part2 (copied to $DC00-$DEFF at startup); $5200-$53FF is then zero-filled at attract restart and used as the VIC bank 1 sprite-pattern workspace."
     },
     "@4bd9": {
-      "user_line_comment": "End-of-text-bank sentinel record ($80 $00 $FF), $FF padding, then zero fill to $53FF (end of 3-page copy span)."
+      "user_line_comment": "End-of-text-bank sentinel record ($80 $00 $FF) at $53DA-$53DC, followed by $FF padding and zero fill to $53FF (end of the 3-page copy span)."
     },
     "@4bff": {
       "user_line_comment": "C64 sprite graphics (64-byte blocks); assigned range ends at $5626 mid-bank, data continues beyond."
@@ -20032,7 +20038,7 @@
     },
     "@66bf": {
       "user_side_comment": "save A (only register clobbered by this handler)",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 0 handler: reinitializes the VIC-II screen mode/layout and\nbackground color for the next display stage, acknowledges the interrupt,\nre-arms raster compare at line $5B, redirects the hardware IRQ vector to\nstage 1 at $6F04, bumps the IRQ counter, and clears a 7-byte scratch buffer.\n\nInputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF)\nOutputs: $D011/$D016/$D018 (VIC mode), $D021 (background color),\n         $D019 (IRQ flags cleared), $D012 (raster compare = $5B),\n         $FFFE/$FFFF (next handler = $6F04), $4B incremented,\n         $4BF8-$4BFE cleared\nSide Effects: VIC-II raster IRQ stage advances; CPU A is saved/restored\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 0 handler (entered at raster line $FE): reinitializes the\nVIC-II screen mode/layout and background color for the top display band,\nacknowledges the interrupt, re-arms raster compare at line $5B, redirects the\nhardware IRQ vector to stage 1 at $6F04, bumps the frame-sync counter\nzp_frame_sync_flag, and clears the 7-byte scratch buffer $4BF8-$4BFE.\n\nInputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF).\nOutputs: $D011/$D016/$D018 (VIC mode, D018=$2D (charset $7000 view layout)),\n         $D021 (background color), $D019 (IRQ flags cleared), $D012 (raster\n         compare = $5B), $FFFE/$FFFF (next handler = $6F04),\n         zp_frame_sync_flag incremented, $4BF8-$4BFE cleared.\nSide Effects: Advances the VIC-II raster IRQ chain; saves/restores A.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 26370
     },
     "@66c2": {
@@ -20040,6 +20046,9 @@
     },
     "@66c7": {
       "user_side_comment": "VIC control 2 = $C8: 40 columns, XSCROLL 0, multicolor off"
+    },
+    "@66ca": {
+      "enum_usage": "VicLayout"
     },
     "@66cc": {
       "user_side_comment": "VIC memory layout = $2D: screen matrix $0800, charset $3000"
@@ -20080,7 +20089,7 @@
     },
     "@6703": {
       "user_side_comment": "Save A (X/Y untouched); hardware IRQ enters via $FFFE/$FFFF",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 1 (raster line $5B): brief delay, restore VIC display state\nfrom ZP, acknowledge IRQ, and re-arm the next split at line $76.\n\nInputs:  zp_active_background_color = background color; zp_vic_x_scroll = VIC $D016 scroll/display bits;\n         zp_vic_y_scroll = VIC $D011 low-nibble display bits and stage-2 delay selector.\nOutputs: VIC-II $D011/$D012/$D016/$D018/$D019/$D021; hardware IRQ vector\n         $FFFE/$FFFF = $6F4C (stage 2); immediate delay count at $6F4F (1 or 7).\nSide Effects: A preserved; X/Y untouched; patches stage-2 LDA operand at $6F4F,\n         returns via RTI to interrupted code.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 1 handler (entered at raster line $5B): brief delay, restore\nVIC-II display state from zero page (including VicLayout $21), acknowledge the\nIRQ, and re-arm the next split at line $76.\n\nInputs:  zp_active_background_color = background color; zp_vic_x_scroll = VIC\n         $D016 scroll/display bits; zp_vic_y_scroll = VIC $D011 low-nibble\n         display bits and stage-2 delay selector.\nOutputs: VIC-II $D011/$D012/$D016/$D018/$D019/$D021; hardware IRQ vector\n         $FFFE/$FFFF = $6F4C (stage 2); delay count at $6F4F (1 or 7).\nSide Effects: Preserves A and X/Y; patches stage-2 LDA operand at $6F4F;\n         returns via RTI to interrupted code.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
     },
     "@6704": {
       "user_side_comment": "Raster-sync delay: 3 iterations before changing VIC registers"
@@ -20104,7 +20113,8 @@
       "user_side_comment": "Merge X-scroll/CSEL bits from zp_vic_x_scroll"
     },
     "@6721": {
-      "user_side_comment": "VIC memory layout $21 for this split"
+      "user_side_comment": "VIC memory layout $21 for this split",
+      "enum_usage": "VicLayout"
     },
     "@6726": {
       "user_side_comment": "Acknowledge raster interrupt"
@@ -20153,7 +20163,7 @@
     },
     "@674b": {
       "user_side_comment": "Save A (hardware IRQ entered via $FFFE/$FFFF)",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 2 handler (entered on raster line $76 via $FFFE/$FFFF):\nbrief variable delay, switch VIC charset/screen layout to $7800/$4800, restore\nbackground color from zp_background_color_shadow, acknowledge the IRQ, re-arm raster compare at\nline $F6, copy the 8-byte shadow sprite-pointer table ($020D-$0214) into the\nVIC sprite pointers at $4BF8-$4BFF, redirect the hardware IRQ vector to\nstage 3 at $6FC0, clear the IRQ counter zp_frame_sync_flag, and call the sound driver.\n\nInputs:  zp_background_color_shadow = background color 0; $020D-$0214 = 8 shadow sprite pointers;\n         $6F4F = delay count patched by stage 1 ($6F47) to 1 or 7.\nOutputs: VIC-II $D018/$D021/$D019/$D01A/$D012/$D011; $FFFE/$FFFF = $6FC0;\n         $4BF8-$4BFF = copied sprite pointers; zp_frame_sync_flag cleared; A/X/Y preserved.\nSide Effects: Advances raster IRQ chain to stage 3 (raster $F6); calls\n         sound_driver_entry (overlay at $0500) each frame; A saved/restored.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 2 handler (entered on raster line $76 via $FFFE/$FFFF):\nbrief variable delay, switch VIC charset/screen layout to $7800/$4800 via\nsmc_irq_stage2_d018_operand, restore background color from\nzp_background_color_shadow, acknowledge the IRQ, re-arm raster compare at line\n$F6, copy the 8-byte shadow sprite-pointer table ($020D-$0214) into the VIC\nsprite pointers at $4BF8-$4BFF, redirect the hardware IRQ vector to stage 3 at\n$6FC0, clear zp_frame_sync_flag, and call the sound driver.\n\nInputs:  zp_background_color_shadow = background color 0; $020D-$0214 = 8\n         shadow sprite pointers; $6F4F = delay count patched by stage 1\n         ($6F47) to 1 or 7.\nOutputs: VIC-II $D018/$D021/$D019/$D01A/$D012/$D011; $FFFE/$FFFF = $6FC0;\n         $4BF8-$4BFF = copied sprite pointers; zp_frame_sync_flag cleared;\n         A/X/Y preserved.\nSide Effects: Advances the raster IRQ chain to stage 3 (raster $F6); calls\n         sound_driver_entry (overlay at $0500) each frame; A saved/restored.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-="
     },
     "@674c": {
       "user_side_comment": "Prepare carry for delay countdown"
@@ -20166,6 +20176,9 @@
     },
     "@674f": {
       "user_side_comment": "Raster-sync delay loop (count down to 0)"
+    },
+    "@6753": {
+      "enum_usage": "VicLayout"
     },
     "@6754": {
       "user_line_comment": "Self-modified immediate byte of stage-2 LDA #imm at $6F54 (VIC $D018 layout: $2F screen $4800/charset $7800, $2D charset $7000, $21 gameplay view); patched by display-mode callers at $10F7/$1181/$1244/$132C/$13D4/$14E2/$153A/$22B4/$26FE/$300E/$306F/$31A6."
@@ -20228,7 +20241,7 @@
     },
     "@67bf": {
       "user_side_comment": "Save A (X/Y untouched); hardware IRQ enters via $FFFE/$FFFF",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 3 handler (entered via $FFFE/$FFFF at raster line $F6):\nclears the raster and sprite-sprite IRQ flags, enables raster IRQ only,\nre-arms the raster compare at line $FE, and redirects the hardware IRQ vector\nto stage 0 at $6EC0; captures the sprite-to-sprite collision mask into $4F and\ncalls the cassette motor service before returning.\n\nInputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF)\nOutputs: $D019 (IRQ flags cleared), $D01A (IMR = $01, raster IRQ enabled),\n         $D012 (raster compare = $FE), $D011 re-latched (raster MSB = 0),\n         $FFFE/$FFFF (next handler = $6EC0 stage 0), $4F = $D01E collision mask\nSide Effects: VIC-II raster IRQ chain wraps to stage 0; calls\n         cassette_motor_service (updates $01 cassette motor bit and $0200);\n         CPU A saved/restored, X/Y preserved\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nRaster IRQ stage 3 handler (entered via $FFFE/$FFFF at raster line $F6):\nclears the raster and sprite-sprite IRQ flags, enables raster IRQ only,\nre-arms the raster compare at line $FE, and redirects the hardware IRQ vector\nto stage 0 at $6EC0; captures the sprite-to-sprite collision mask into\nzp_sprite_collision_mask ($4F) and calls cassette_motor_service before returning.\n\nInputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF).\nOutputs: $D019 (IRQ flags cleared), $D01A (IMR = $01, raster IRQ enabled),\n         $D012 (raster compare = $FE), $D011 re-latched (raster MSB = 0),\n         $FFFE/$FFFF (next handler = $6EC0 stage 0), zp_sprite_collision_mask =\n         $D01E collision mask.\nSide Effects: Wraps the VIC-II raster IRQ chain to stage 0; calls\n         cassette_motor_service (updates $01 cassette motor bit and $0200);\n         saves/restores A, preserves X/Y.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 26599
     },
     "@67c2": {
@@ -21510,7 +21523,7 @@
     },
     "@7d6b": {
       "user_side_comment": "Shared return used by the lowest-score path",
-      "user_line_comment": "RTS terminating the lowest-score high-score entry path ($E546 fall-through after overlay_high_score_commit); the [O] xref from $F104 is an artifact of the split deck_map_ptr table at $F100/$F110 (true deck-4 target is $F46C)."
+      "user_line_comment": "RTS terminating the lowest-score high-score entry path (fall-through from overlay_high_score_commit at $E546)."
     },
     "@7d6c": {
       "user_side_comment": "Initialize character-map cycle index zp_scratch_11 = 0",
@@ -21807,7 +21820,7 @@
       "user_line_comment": "24 x 64-byte robot class records at $EB00-$F0FF; base $3629 computes record = $EB00 + class_id*64 and uses bytes 0-7 as sprite animation pattern frames."
     },
     "@88cf": {
-      "user_line_comment": "Byte at +$10 of robot class record #23 ($F0C0-$F0FF within 24 x 64-byte robot_class_records at $EB00); the [O] xref from $0D1A is an artifact of the split screen_row_base Hi/Lo table at $0CFB/$0D14, not a real pointer."
+      "user_line_comment": "Robot class record 23 (+$10 byte) in the 24 x 64-byte robot_class_records table at $EB00."
     },
     "@88ff": {
       "user_side_comment": "Low bytes of 16-entry deck map stream pointer table at $F100-$F10F paired with high bytes at $F110-$F11F (deck_map_ptr_hi); indexed by deck number (zp_deck_index), low half loaded at $3018/$359E, high half at $301D/$35A3."
@@ -21864,7 +21877,7 @@
       "user_line_comment": "Deck 8 map stream (178 bytes, $F847-$F8F8); pointer from deck_map_ptr_lo/hi[8]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@90f1": {
-      "user_line_comment": "Byte +171 ($AB) of deck 8 compressed map stream ($F847-$F8F8, pointed to by deck_map_ptr_lo/hi[8]=$F847); auto label deck_map_stream_8_byte_171 is an artifact of splitting deck_map_ptr at $F110 (mispaired bytes $F110/$F111 with $F118/$F119)."
+      "user_line_comment": "Deck 8 map stream byte +171 ($AB) in the compressed stream $F847-$F8F8."
     },
     "@90f8": {
       "user_line_comment": "Deck 9 map stream (125 bytes, $F8F9-$F975); pointer from deck_map_ptr_lo/hi[9]; decoded by base $3590 with 4x4 templates from $E800."
@@ -21873,22 +21886,22 @@
       "user_line_comment": "Deck 10 map stream (290 bytes, $F976-$FA97); pointer from deck_map_ptr_lo/hi[10]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@9188": {
-      "user_line_comment": "Byte +19 ($13) of deck 10 compressed map stream ($F976-$FA97, pointer deck_map_ptr_lo/hi[10]=$F976); auto label deck_map_stream_10_byte_19 is an artifact of splitting deck_map_ptr at $F110 (mispaired $F101 with $F109)."
+      "user_line_comment": "Deck 10 map stream byte +19 ($13) in the compressed stream $F976-$FA97."
     },
     "@91f2": {
-      "user_line_comment": "Byte +125 ($7D) of deck 10 compressed map stream ($F976-$FA97, pointer $F976); auto label deck_map_stream_10_byte_125 is an artifact of splitting deck_map_ptr at $F110 (mispaired $F112 with $F11A)."
+      "user_line_comment": "Deck 10 map stream byte +125 ($7D) in the compressed stream $F976-$FA97."
     },
     "@9297": {
       "user_line_comment": "Deck 11 map stream (333 bytes, $FA98-$FBE4); pointer from deck_map_ptr_lo/hi[11]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@92f2": {
-      "user_line_comment": "Deck 11 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $07 at $FAF4. Not a standalone pointer: the [O] xref from $F113 is an artifact of the split deck_map_ptr_hi table comment at $F110."
+      "user_line_comment": "Deck 11 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $07 at $FAF4."
     },
     "@93e4": {
       "user_line_comment": "Deck 12 map stream (315 bytes, $FBE5-$FD1F); pointer from deck_map_ptr_lo/hi[12]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@93f3": {
-      "user_line_comment": "Deck 12 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $12 (18) at $FBF5. Not a standalone pointer: the [O] xref from $F114 is an artifact of the split deck_map_ptr_hi table comment at $F110."
+      "user_line_comment": "Deck 12 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $12 (18) at $FBF5."
     },
     "@951f": {
       "user_line_comment": "Deck 13 map stream (143 bytes, $FD20-$FDAE); pointer from deck_map_ptr_lo/hi[13]; decoded by base $3590 with 4x4 templates from $E800."
@@ -21897,16 +21910,16 @@
       "user_line_comment": "Deck 14 map stream (284 bytes, $FDAF-$FECA); pointer from deck_map_ptr_lo/hi[14]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@95f4": {
-      "user_line_comment": "Deck 14 compressed map stream RLE repeat-count byte $14 (20 repeats) for the extended descriptor $80 at $FDF4. Not a pointer: the [O] xref from $F115 is an artifact of the split deck_map_ptr_hi table comment at $F110."
+      "user_line_comment": "Deck 14 compressed map stream RLE repeat-count byte $14 (20 repeats) for extended descriptor $80 at $FDF4."
     },
     "@95f5": {
-      "user_line_comment": "Deck 14 compressed map stream RLE descriptor $05 (single run, template index 5). Not a pointer: the [O] xref from $F116 is an artifact of the split deck_map_ptr_hi table comment at $F110."
+      "user_line_comment": "Deck 14 compressed map stream RLE descriptor $05 (single run, template index 5)."
     },
     "@96ca": {
       "user_line_comment": "Deck 15 map stream (301 bytes, $FECB-$FFF7); pointer from deck_map_ptr_lo/hi[15]; decoded by base $3590 with 4x4 templates from $E800."
     },
     "@96f6": {
-      "user_line_comment": "Deck 15 compressed map stream RLE descriptor $84 (extended run: bit 7 set, template index 4), followed by repeat count $03 at $FEF8. Not a standalone pointer: the [O] xref from $F117 is an artifact of the split deck_map_ptr_hi table comment at $F110."
+      "user_line_comment": "Deck 15 compressed map stream RLE descriptor $84 (extended run: bit 7 set, template index 4), followed by repeat count $03 at $FEF8."
     },
     "@97f7": {
       "user_line_comment": "Overlay tail: $FFF8-$FFF9 unused bytes, followed by initial NMI/RESET/IRQ vector slots at $FFFA-$FFFF (overwritten at startup by $1092-$10AD)."
@@ -21960,13 +21973,13 @@
       "user_line_comment": "16 variable-length lists of 3-byte records (239 entries total, $C840-$CB0C) pointed to by deck_object_ptr_lo/hi and counted by deck_object_counts; $171B scans byte 0/byte 1 entries."
     },
     "@a0a7": {
-      "user_line_comment": "Direction-mask byte (byte 2) of deck 3 object record 8 at $C8A6 (record bytes 0/1 are X/Y coordinates; this byte is $A8); bits select velocity candidates in select_robot_velocity_from_mask ($1CAD). The $0D19 x-ref is a screen-row split-table pairing artifact."
+      "user_line_comment": "Direction-mask byte (byte 2) of deck 3 object record 8 at $C8A6 (record bytes 0/1 are X/Y coordinates; this byte is $A8); bits select velocity candidates in select_robot_velocity_from_mask ($1CAD)."
     },
     "@a30c": {
       "user_line_comment": "243-byte pattern data ($CB0D-$CBFF) following the deck object lists; mask/bitmap-like bytes ($FF/$00/$60/$C8), no direct code references found, purpose unknown."
     },
     "@a377": {
-      "user_line_comment": "Byte +$6B (value $C8) of the unreferenced 243-byte $CB0D-$CBFF pattern blob; purpose unknown. The $F107 x-ref is a split-table pairing artifact (deck 7 map pointer is $F778)."
+      "user_line_comment": "Byte +$6B (value $C8) in the unreferenced 243-byte $CB0D-$CBFF pattern blob; purpose unknown."
     },
     "@a3ff": {
       "user_line_comment": "Start of 1000-byte screen-code layout block ($CC00-$CFE7) within the 4-page bank copied to $4800 by $2879; $28AC converts codes via char_color_table_base to color RAM at $D800-$DBFF."
@@ -21976,7 +21989,7 @@
     },
     "@a7ff": {
       "user_side_comment": "Read sound driver command/state zp_sound_command",
-      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nSound driver command dispatcher: executes command/state in zp_sound_command.\n0 = silence SID (via $0546), 2 = run sound engine update ($05A0, skipping\nnoise FX), 1 = noise FX handler ($054A), $11 = init engine with low\nnibble 1 plus filter/volume from zp_volume_level ($051B/$0526), $12 = init engine\nwith low nibble 2 and voice-3 noise test tone ($0526). Other values rts.\n\nInputs:  zp_sound_command = sound command/state (0, 1, 2, $11, $12); zp_volume_level = volume\nOutputs: SID registers/state modified by the selected handler; A/X/Y clobbered\nSide Effects: Writes SID registers ($D400-$D418) via selected handlers;\n$11 path writes $D418 = $80|zp_volume_level; $12 path writes $D418 = $8F\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
+      "user_line_comment": "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\nSound driver command dispatcher: executes the SoundCommand in zp_sound_command.\nSoundCommand.SILENCE silences SID (via $0546); ENGINE_UPDATE runs the sound\nengine update ($05A0, skipping noise FX); NOISE_FX runs the noise FX handler\n($054A); INIT_ENGINE_1 initializes engine state 1 plus filter/volume from\nzp_volume_level ($051B/$0526); INIT_ENGINE_2 initializes engine state 2 with\nthe voice-3 noise test tone ($0526). Other values return immediately.\n\nInputs:  zp_sound_command = SoundCommand; zp_volume_level = volume.\nOutputs: SID registers/state modified by the selected handler; A/X/Y clobbered.\nSide Effects: Writes SID registers ($D400-$D418) via selected handlers;\n         INIT_ENGINE_1 writes $D418 = $80|zp_volume_level; INIT_ENGINE_2 writes\n         $D418 = $8F.\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=",
       "scope": 43044
     },
     "@a801": {
@@ -23240,6 +23253,32 @@
   ],
   "blocks_view_cursor": null,
   "enums": {
+    "ConsoleState": {
+      "name": "ConsoleState",
+      "description": "Deck console state byte zp_console_state ($3C): bit6=INIT_REQUEST, bit7=SELECTOR_ACTIVE, low nibble=selection index",
+      "variants": {
+        "15": "SELECTION_MASK",
+        "64": "INIT_REQUEST",
+        "128": "SELECTOR_ACTIVE_0",
+        "129": "SELECTOR_ACTIVE_1",
+        "130": "SELECTOR_ACTIVE_2",
+        "131": "SELECTOR_ACTIVE_3",
+        "192": "INIT_AND_SELECTOR"
+      }
+    },
+    "KeyCode": {
+      "name": "KeyCode",
+      "description": "Game key/direction codes returned by read_key_matrix ($0EF1) for the six scanned keys",
+      "variants": {
+        "0": "NONE",
+        "17": "KEY_M",
+        "29": "KEY_PERIOD",
+        "65": "KEY_A",
+        "68": "KEY_D",
+        "145": "KEY_J",
+        "157": "KEY_COMMA"
+      }
+    },
     "PlayerMode": {
       "name": "PlayerMode",
       "description": "Player action/mode state byte zp_player_mode ($3A)",
@@ -23294,6 +23333,15 @@
         "30": "AMBIENT_2",
         "31": "AMBIENT_3",
         "132": "FLASH_ATTACK_LOCKED"
+      }
+    },
+    "VicLayout": {
+      "name": "VicLayout",
+      "description": "VIC-II $D018 layouts used in VIC bank 1 ($4000-$7FFF); all use screen matrix $4800",
+      "variants": {
+        "33": "SCREEN_4800_CHARSET_4000",
+        "45": "SCREEN_4800_CHARSET_7000",
+        "47": "SCREEN_4800_CHARSET_7800"
       }
     }
   },

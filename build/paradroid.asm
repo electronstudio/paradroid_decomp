@@ -271,6 +271,26 @@ charset_custom_7000 = $7000
 charset_custom_7800 = $7800              ; x-ref: $2662, $2670, $38a7, $38aa, $38ad, ...
 
 ; ENUMS
+;   Enum: ConsoleState
+ConsoleState .block
+    SELECTION_MASK = $0f
+    INIT_REQUEST = $40
+    SELECTOR_ACTIVE_0 = $80
+    SELECTOR_ACTIVE_1 = $81
+    SELECTOR_ACTIVE_2 = $82
+    SELECTOR_ACTIVE_3 = $83
+    INIT_AND_SELECTOR = $c0
+.bend
+;   Enum: KeyCode
+KeyCode .block
+    NONE = $00
+    KEY_M = $11
+    KEY_PERIOD = $1d
+    KEY_A = $41
+    KEY_D = $44
+    KEY_J = $91
+    KEY_COMMA = $9d
+.bend
 ;   Enum: PlayerMode
 PlayerMode .block
     TRANSFER = $00
@@ -317,6 +337,12 @@ SoundEvent .block
     AMBIENT_2 = $1e
     AMBIENT_3 = $1f
     FLASH_ATTACK_LOCKED = $84
+.bend
+;   Enum: VicLayout
+VicLayout .block
+    SCREEN_4800_CHARSET_4000 = $21
+    SCREEN_4800_CHARSET_7000 = $2d
+    SCREEN_4800_CHARSET_7800 = $2f
 .bend
 
 * = $0801
@@ -1072,9 +1098,9 @@ str_volume_ones_glyph
 map_cursor_handler  .block
                     jsr read_key_matrix  ; Scan game keys A, D, comma, period, J, M
                     sta zp_monitor_key_code ; Save key code in zp_monitor_key_code for hex_status_editor
-                    cmp #$44             ; Key $44 ('D'): pause cursor/editor
+                    cmp #KeyCode.KEY_D   ; Key $44 ('D'): pause cursor/editor
                     beq l00              ; Branch to pause handler
-                    cmp #$41             ; Key $41 ('A'): resume cursor/editor
+                    cmp #KeyCode.KEY_A   ; Key $41 ('A'): resume cursor/editor
                     bne l01              ; Other key: keep current pause state
                     lda zp_monitor_cursor_state ; Clear pause bit (bit 7) of cursor state
                     and #$7f             ; Mask to 7-bit phase counter
@@ -1114,9 +1140,9 @@ hex_status_editor   .block
                     and #$03             ; Mask low two phase bits.
                     bne l04              ; Nonzero phase: skip key selection/movement.
                     lda zp_monitor_key_code ; Load key code captured by read_key_matrix.
-                    cmp #$9d             ; Is key comma ($9D)? Select previous editable nibble.
+                    cmp #KeyCode.KEY_COMMA ; Is key comma ($9D)? Select previous editable nibble.
                     beq l00              ; Branch to comma handler.
-                    cmp #$1d             ; Is key period ($1D)? Select next editable nibble.
+                    cmp #KeyCode.KEY_PERIOD ; Is key period ($1D)? Select next editable nibble.
                     beq l02              ; Branch to period handler.
                     jmp l04              ; Other keys: leave nibble selection unchanged.
 l00                 lda zp_monitor_slot_index ; Comma: move selected slot backward, stop at $0A. ; x-ref: $0d9c
@@ -1140,9 +1166,9 @@ l03                 clc                  ; Set carry for addition. ; x-ref: $0dc
                     sta zp_monitor_slot_index ; Store updated slot index in zp_monitor_slot_index.
                     jmp l20              ; Go refresh display and cursor.
 l04                 lda zp_monitor_key_code ; Dispatch J ($91) increment / M ($11) decrement; else refresh. ; x-ref: $0d96, $0da2, $0da9, $0dbd
-                    cmp #$91             ; Is key J ($91)?
+                    cmp #KeyCode.KEY_J   ; Is key J ($91)?
                     beq l05              ; Branch to J handler.
-                    cmp #$11             ; Is key M ($11)?
+                    cmp #KeyCode.KEY_M   ; Is key M ($11)?
                     beq l08              ; Branch to M handler.
                     jmp l20              ; Other key: go write cell back and refresh display.
 l05                 lda zp_monitor_slot_index ; J: if editing data slots $11/$12 modify zp_monitor_cell_byte. ; x-ref: $0dd1
@@ -1178,7 +1204,7 @@ l10                 lda zp_monitor_cell_byte ; M on data slot $12: subtract 1 fr
                     sta zp_monitor_cell_byte ; Store updated cell byte.
                     jmp l20              ; Write edited byte and refresh display.
 l11                 lda zp_monitor_key_code ; Address-pointer edit: J increments, M decrements. ; x-ref: $0de4, $0e05
-                    cmp #$91             ; Is key J ($91)?
+                    cmp #KeyCode.KEY_J   ; Is key J ($91)?
                     beq l15              ; Branch to increment-pointer path.
                     lda zp_monitor_slot_index ; M: choose step size from selected address digit zp_monitor_slot_index.
                     cmp #$0a             ; Slot $0A = high nibble of zp_ptr_monitor_addr_hi (step -$1000).
@@ -1315,7 +1341,7 @@ l00                 lda key_scan_out,y   ; Load active-low row-select pattern fr
                     rts
 l01                 dey                  ; Decrement row index; loop while Y>=0 (BPL). ; x-ref: $0eff
                     bpl l00
-                    lda #$00             ; No scanned key pressed: return 0.
+                    lda #KeyCode.NONE    ; No scanned key pressed: return 0.
                     rts
                     .bend
 ; Unreferenced graphic/data bytes (245 bytes) between input routine and startup code.
@@ -1351,19 +1377,17 @@ gfx_0F0B            .byte $00, $00, $ff, $00, $ff, $1f, $ef, $00
                     .byte $00, $ff, $00, $f3, $60, $60, $00, $60
                     .byte $00, $60, $00, $00, $b0
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Game entry point and permanent main loop: switches C64 memory banking, clears
-; zero page, copies the screen-text bank and the KERNAL/data/sound overlays into
-; RAM, installs RAM vectors and a raster IRQ, then runs the title/attract, game,
-; death and restart state machine forever.
+; Game entry point: switches to all-RAM CPU banking, clears zero page, copies
+; the screen-text bank and the KERNAL/data/sound overlays into RAM, then falls
+; through into game_reset_entry to install RAM vectors and the raster IRQ. The
+; game then runs the title/attract, game, death and restart state machine.
 ; 
 ; Inputs:  None (entered at $1000 from the packed decrunch stub after unpacking
 ;          $0801-$B301; expects no register state).
-; Outputs: None (never returns); initializes zero page, CPU port $01, RAM vectors
-;          $FFFA-$FFFF, VIC-II/CIA interrupt state, and relocated overlay RAM.
-; Side Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O enabled, KERNAL ROM
-;          banked out so RAM at $E000-$FFFF is visible), enables the raster IRQ
-;          at line $5B, resets SP to $01FF on each restart, and continuously
-;          updates screen, sound driver, timers, and game state.
+; Outputs: None directly; initializes zero page and relocated overlay RAM, then
+;          falls through into game_reset_entry at $1078.
+; Side Effects: Uses CPU port $01=$24 while copying RAM under BASIC/KERNAL/I/O;
+;          clears zp $02-$FF, copies screen text/overlays; clobbers A/X/Y/flags.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 game_entry          .block
                     sei                  ; Disable interrupts during bank switching and memory relocation.
@@ -1426,17 +1450,18 @@ l00                 lda #$00             ; x-ref: $100d
                     jsr copy_pages_backward ; Copy 3 pages: $B000-$B2FF -> $0500-$07FF (sound driver overlay; region 3).
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; RESET-vector entry into the main loop: re-establishes CPU banking, VIC-II bank 1,
-; RAM vectors and raster IRQ setup, then falls through into the attract/restart loop
-; at $10D3.
+; RESET-vector entry into the main loop: re-establishes CPU banking, VIC-II
+; bank 1, RAM vectors and raster IRQ setup, then falls through into the
+; attract/restart loop at $10D3.
 ; 
-; Inputs:  None (entered via RESET vector $FFFC/$FFFD installed by game_entry at
-;          $109C-$10A3; no register state required).
-; Outputs: None (never returns); configures CPU port $01, CIA2 PA0-PA1, RAM vectors
-;          $FFFA-$FFFF and VIC-II/CIA interrupt state, then falls through to $10D3.
-; Side Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O on, KERNAL ROM banked out),
-;          selects VIC-II bank 1 ($4000-$7FFF), enables the raster IRQ at line $5B,
-;          disables CIA1/CIA2 interrupts, enables IRQs, sets sprite multicolor 0=$F0.
+; Inputs:  None (entered via RESET vector $FFFC/$FFFD installed during the
+;          initial game_entry flow at $109C-$10A3; no register state required).
+; Outputs: None (never returns); configures CPU port $01, CIA2 PA0-PA1, RAM
+;          vectors $FFFA-$FFFF, VIC-II/CIA interrupt state, then enters $10D3.
+; Side Effects: Leaves CPU port $01=$25 (BASIC ROM + I/O on, KERNAL ROM banked
+;          out), selects VIC-II bank 1 ($4000-$7FFF), enables the raster IRQ at
+;          line $5B, disables CIA1/CIA2 interrupts, enables IRQs, sets sprite
+;          multicolor 0=$F0.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 game_reset_entry    .block
                     sei                  ; Re-enable BASIC/I/O banking so RAM under KERNAL (overlay/vectors) becomes accessible. ; x-ref: $109c, $109e
@@ -1478,21 +1503,21 @@ game_reset_entry    .block
                     sta $d025            ; Sprite multicolor register 0 = $F0.; Sprite Multi-Color Register 0
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Attract/restart state-machine entry: resets the stack and sprite/sound state,
-; runs the title screen and attract sequence, installs the raster IRQ vector,
-; waits for fire to start a new game, initializes the deck and sprite/object
-; state, and contains the per-frame game update body used by the $142E main loop.
+; Attract/restart state-machine entry: resets the stack and sound/sprite state,
+; runs title setup and the attract sequence, installs the raster IRQ vector,
+; waits for fire to start a new game, initializes deck/object/sprite state, and
+; then enters the main gameplay body shared with game_loop_frame_sync ($142E).
 ; 
 ; Inputs:  None (entered at $10D3 from reset/restart flow and jumps at $123C and
-;          $14D3); uses zero-page game state and input flags updated by the
-;          frame service and raster IRQ.
+;          $14D3); uses zero-page game state and input flags updated by frame
+;          service and the raster IRQ.
 ; Outputs: None directly (never returns); initializes zero-page state, deck and
 ;          object tables, screen buffers, sprite state and sound commands, then
-;          enters the $142E main loop or the $14D6 game-over sequence.
-; Side Effects: Resets SP to $01FF, toggles VIC-II sprites ($D015), changes
-;          sprite multicolor ($D026), reads SID oscillator 3 ($D41B), sends sound
-;          driver commands via zp_sound_command, installs RAM IRQ vector $FFFE/$FFFF =
-;          irq_raster_stage0_5b, writes mode bytes $6F55/$6F1C, clears screen
+;          enters game_loop_frame_sync or the game-over console path at $14D6.
+; Side Effects: Resets SP to $01FF, toggles VIC-II sprites ($D015), sets sprite
+;          multicolor ($D026), reads SID oscillator 3 ($D41B), sends sound
+;          commands via zp_sound_command, installs IRQ vector $FFFE/$FFFF =
+;          irq_raster_stage0_5b, patches VIC operands $6F55/$6F1C, clears screen
 ;          buffers, draws text records, and updates screen/game state.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 attract_game_state_machine
@@ -1512,7 +1537,7 @@ attract_game_state_machine
                     stx vec_irq_lo       ; Swap IRQ vector $FFFE/$FFFF to $6EC0 (irq_raster_stage0_5b).
                     sty vec_irq_hi       ; IRQ vector high byte ($6E).
                     cli                  ; Re-enable IRQs.
-                    lda #$21
+                    lda #VicLayout.SCREEN_4800_CHARSET_4000
                     sta smc_irq_stage2_d018_operand ; Set game mode/state byte $6F55 = $21.
                     lda #$c0
                     sta smc_irq_stage1_d016_operand ; Set parameter $6F1C = $C0.
@@ -1574,7 +1599,7 @@ b_1102              sta screen_text_bank_part1,y ; Clear 256-byte buffers at $40
                     bne b_117C           ; Start game only if zp_title_fire_state nonzero; else jump to $1242.
                     jmp j_1242
 b_117C              jsr wait_frame_and_update ; Update/wait frame via $1545. ; x-ref: $1177
-                    lda #$2d
+                    lda #VicLayout.SCREEN_4800_CHARSET_7000
                     sta smc_irq_stage2_d018_operand ; Set game mode byte $6F55 = $2D.
 j_1184              lda #$00             ; Attract-screen setup: clear frame/velocity state bytes and disable sprites. ; x-ref: $123f
                     sta zp_frame_counter
@@ -1662,7 +1687,7 @@ b_122B              lda zp_viewport_x_lo ; x-ref: $1225
                     bcc b_123F
                     jmp attract_game_state_machine ; After 6 attract screens (zp_viewport_x_hi >= 6), restart at $10D3.
 b_123F              jmp j_1184           ; Otherwise advance to next attract screen at $1184. ; x-ref: $123a
-j_1242              lda #$21             ; New-game entry: set mode byte $6F55=$21 and rebuild game state. ; x-ref: $1179, $11bd, $11d3, $11eb, $121f
+j_1242              lda #VicLayout.SCREEN_4800_CHARSET_4000 ; New-game entry: set mode byte $6F55=$21 and rebuild game state. ; x-ref: $1179, $11bd, $11d3, $11eb, $121f
                     sta smc_irq_stage2_d018_operand
                     ldx #<screen_str_6958
                     ldy #>screen_str_6958
@@ -1681,7 +1706,7 @@ j_1242              lda #$21             ; New-game entry: set mode byte $6F55=$
                     inc zp_score_pending_neg
                     jsr score_update_and_draw ; Refresh BCD timer/counter via $0A7D.
                     lda #SoundEvent.NEW_GAME_START
-                    sta zp_sound_trigger ; Set status/screen selector zp_sound_trigger = 6.
+                    sta zp_sound_trigger ; Queue SoundEvent.NEW_GAME_START ($06).
                     jmp j_1289           ; Jump to new-game initialisation at $1289.
 j_1272              lda #$0a             ; x-ref: $1353
                     sta zp_loop_counter
@@ -1689,7 +1714,7 @@ b_1276              lda #$c8             ; x-ref: $127d
                     jsr add_score_points ; Delay loop: 10 * $C8 (200) calls to $3E94.
                     dec zp_loop_counter
                     bne b_1276
-                    jsr build_text_record_pointers ; Finish transition, set selector $0B, call $3816.
+                    jsr build_text_record_pointers ; Finish transition, queue SoundEvent.TEXT_STREAM_A ($0B), call $3816.
                     lda #SoundEvent.TEXT_STREAM_A
                     sta zp_sound_trigger
                     jsr display_ship_cleared_bonus_screen
@@ -1770,7 +1795,7 @@ b_130B              asl a                ; x-ref: $1307
                     sty zp_viewport_y_hi
                     lda #$60             ; Set animation counter zp_scratch_78=$60; mode $2F; setup via $27E5.
                     sta zp_scratch_78
-                    lda #$2f
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800
                     sta smc_irq_stage2_d018_operand
                     jsr apply_deck_palette_set
                     lda #SoundEvent.DECK_SETUP
@@ -1839,7 +1864,7 @@ b_1395              jsr apply_deck_palette_set ; Copy robot params $6954-$6957 -
                     sta zp_target_robot_slot
                     sta zp_sprite_collision_mask
                     sta zp_flash_attack_state
-                    lda #$2f
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800
                     sta smc_irq_stage2_d018_operand
                     jmp game_loop_frame_sync ; Enter main frame loop at $142E.
 b_13DA              lda zp_frame_sync_flag ; Game-frame body: wait for raster flag clear, poll joystick, update entities/score/weapons. ; x-ref: $13dc, $1442
@@ -1878,31 +1903,36 @@ b_1417              lda zp_frame_sync_flag ; Wait for raster flag zp_frame_sync_
                     jmp j_14D6           ; Death timer expired: enter game-over sequence at $14D6.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Main gameplay frame-sync dispatcher: waits for the raster IRQ frame flag
-; zp_frame_sync_flag to clear, services the scrolling viewport, and routes between normal
-; gameplay, pending robot transfer, player respawn, influence-device destruction
-; (debris animation then TRANSMISSION TERMINATED restart), and the game-over
-; console sequence (selection loop, VIC-II save/restore, MOBILE-mode re-entry).
+; zp_frame_sync_flag to clear, services the scrolling viewport, and routes between
+; normal gameplay, pending robot transfer, player respawn, influence-device
+; destruction (debris animation then TRANSMISSION TERMINATED restart), and the
+; game-over console sequence (selection loop, VIC-II save/restore, MOBILE re-entry).
 ; 
-; Inputs:  zp_frame_sync_flag = raster IRQ frame-sync flag; robot_slot_energy = player robot energy/active
-;          marker; robot_slot_type = player robot type (0 = influence device); zp_completion_flag =
-;          console/transfer completion flag; zp_frame_counter = frame counter; joystick
-;          state decoded by read_joystick_port2 into zp_joystick_y/zp_joystick_x/zp_fire_state;
-;          current VIC-II sprite state read via read_sprite_state.
-; Outputs: Normal path updates viewport/screen/color RAM via callees and jumps to
-;          $13DA or $134F; respawn path jumps to player_robot_destroyed_respawn
-;          ($1573); influence-device destruction path clears zp_vel_x_hi/zp_vel_y_hi, sets
-;          zp_scratch_78/zp_sound_trigger=$13, programs/animates sprites 0-7 via sprite-state
-;          callees, calls display_transmission_terminated_screen and jumps to
-;          $10D3; game-over console path saves/restores zp_frame_counter via zp_saved_frame_counter, sets
-;          smc_irq_stage2_d018_operand=$2D then $2F, smc_irq_stage1_d016_operand=$C0, zp_sound_trigger_slot1=$16, zp_robot_type_index/zp_player_mode=0, loops on
-;          console state zp_console_state, saves/restores VIC-II state, calls
-;          enter_mobile_mode and clear_text_record_pointers, then jumps to
-;          game_loop_frame_sync ($142E).
-; Side Effects: Busy-waits on raster IRQ updates to zp_frame_sync_flag; reads SID oscillator 3
-;          ($D41B) for sprite jitter; writes VIC-II sprite registers, shadow
-;          pointers, screen/color RAM and custom charset glyphs via callees;
-;          modifies console text pointer tables; clobbers A/X/Y and flags; never
-;          returns to caller (all exits are JMPs to loop entries).
+; Inputs:  zp_frame_sync_flag = raster IRQ frame-sync flag;
+;          robot_slot_energy = player robot energy/active marker;
+;          robot_slot_type = player robot type (0 = influence device);
+;          zp_completion_flag = console/transfer completion flag;
+;          zp_frame_counter = frame counter; joystick state decoded by
+;          read_joystick_port2 into zp_joystick_y/zp_joystick_x/zp_fire_state;
+;          current sprite state read via read_sprite_state.
+; Outputs: Normal path updates viewport/screen/color RAM via callees and jumps
+;          to the gameplay loop at $13DA or the lift/deck path at $134F; respawn
+;          path jumps to player_robot_destroyed_respawn ($1573). Influence-device
+;          destruction clears zp_vel_x_hi/zp_vel_y_hi, sets zp_scratch_78=6 and
+;          SoundEvent.DEBRIS_ANIMATION, animates sprites 0-7 via sprite-state
+;          callees, calls display_transmission_terminated_screen and restarts at
+;          $10D3. Game-over console path saves/restores zp_frame_counter via
+;          zp_saved_frame_counter, patches smc_irq_stage2_d018_operand to
+;          VicLayout.SCREEN_4800_CHARSET_7000 then SCREEN_4800_CHARSET_7800 and
+;          smc_irq_stage1_d016_operand to $C0, queues SoundEvent.CONFIRM_EXIT in
+;          slot 1, clears zp_robot_type_index/zp_player_mode, loops on
+;          zp_console_state, restores VIC state, calls enter_mobile_mode and
+;          clear_text_record_pointers, then jumps back to game_loop_frame_sync.
+; Side Effects: Busy-waits on raster IRQ updates to zp_frame_sync_flag; reads
+;          SID oscillator 3 ($D41B) for sprite jitter; writes VIC-II sprite
+;          registers, shadow pointers, screen/color RAM and custom charset glyphs
+;          via callees; modifies console text pointer tables; clobbers A/X/Y and
+;          flags; never returns to caller (all exits are JMPs to loop entries).
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 game_loop_frame_sync
                     lda zp_frame_sync_flag ; Wait for raster IRQ frame stage to clear zp_frame_sync_flag before updating the frame. ; x-ref: $13d7, $1429, $1430, $1542, $15e5
@@ -1929,7 +1959,7 @@ b_1455              ldx #<screen_str_6971 ; Influence-device destruction ending:
                     sta $d015            ; Disable all VIC-II sprites before configuring the debris animation.; Sprite display Enable
                     lda #$06             ; Set outer animation counter zp_scratch_78 = 6 (sprites 6..0 receive debris copies).
                     sta zp_scratch_78
-                    lda #SoundEvent.DEBRIS_ANIMATION ; Set event/sound selector zp_sound_trigger = $13.
+                    lda #SoundEvent.DEBRIS_ANIMATION ; Queue SoundEvent.DEBRIS_ANIMATION ($13).
                     sta zp_sound_trigger
                     ldx #<obj_params_6A39 ; Pointer zp_ptr_data_lo/$1B = sprite-7 config record obj_params_6A39.
                     ldy #>obj_params_6A39
@@ -1984,12 +2014,12 @@ j_14D6              jsr build_text_record_pointers ; Game-over console sequence 
                     lda zp_frame_counter ; Save frame counter zp_frame_counter in zp_saved_frame_counter.
                     sta zp_saved_frame_counter
                     jsr save_vic_sprite_state ; Save VIC-II sprite/display state before console view.
-                    lda #$2d             ; Set display/mode byte smc_irq_stage2_d018_operand = $2D (console/game-over view).
+                    lda #VicLayout.SCREEN_4800_CHARSET_7000 ; Set display/mode byte smc_irq_stage2_d018_operand = $2D (console/game-over view).
                     sta smc_irq_stage2_d018_operand
                     lda #SoundEvent.CONFIRM_EXIT ; Set status/event byte zp_sound_trigger_slot1 = $16.
                     sta zp_sound_trigger_slot1
-                    lda #$c0             ; Initialize console state zp_console_state = $C0 (init request + selector active).
-                    sta zp_console_state ; Init console state $C0 (bit6 init request + bit7 selector active).
+                    lda #ConsoleState.INIT_AND_SELECTOR ; Initialize console state zp_console_state = $C0 (INIT_AND_SELECTOR).
+                    sta zp_console_state ; Init console state ConsoleState.INIT_AND_SELECTOR.
                     lda #$00             ; Clear robot ID index zp_robot_type_index and input-edge latch zp_player_mode.
                     sta zp_robot_type_index
                     sta zp_player_mode   ; Console loop: clear input-edge latch.
@@ -2023,7 +2053,7 @@ b_151F              ldy #$20             ; Delay Y=$20 outer passes (X from call
                     jsr restore_vic_sprite_state ; Restore VIC-II sprite/display state saved before console view.
 j_1532              jsr enter_mobile_mode ; Re-enter MOBILE mode (zp_player_mode=$80, zp_mode_hold_timer=8, safety timer zp_console_state=5). ; x-ref: $144a
                     jsr clear_text_record_pointers ; Clear console text pointer tables at $4400/$4500.
-                    lda #$2f             ; Restore display/mode byte smc_irq_stage2_d018_operand = $2F.
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800 ; Restore display/mode byte smc_irq_stage2_d018_operand = $2F.
                     sta smc_irq_stage2_d018_operand
                     lda #$c0             ; Set raster/display parameter smc_irq_stage1_d016_operand = $C0.
                     sta smc_irq_stage1_d016_operand
@@ -2111,7 +2141,7 @@ l00                 lda #$00             ; Clear player robot type robot_slot_ty
                     sta zp_vel_y_hi
                     sta zp_vel_x_hi
                     jsr draw_robot_id_digits ; Redraw ID digits for type 0 (001) into sprite pattern block 7
-                    lda #SoundEvent.ROBOT_DESTROYED ; Latch sound/event code $12
+                    lda #SoundEvent.ROBOT_DESTROYED ; Queue SoundEvent.ROBOT_DESTROYED ($12).
                     sta zp_sound_trigger
 l01                 jsr wait_frame_and_update ; Frame service and entity update while debris animation plays ; x-ref: $15c8
                     jsr update_entity_slots_and_compact ; Advance active robot slots
@@ -2459,7 +2489,7 @@ l06                 jsr apply_deck_palette_set ; Deck cleared: apply palette and
                     lda #$fa
                     jsr add_score_points ; Award another 250 points
                     lda #SoundEvent.DECK_CLEARED
-                    sta zp_sound_trigger ; Latch event/sound trigger $17
+                    sta zp_sound_trigger ; Queue SoundEvent.DECK_CLEARED ($17).
                     lda zp_robot_count
                     bne l07              ; If zp_robot_count == 0, raise completion flag zp_completion_flag
                     inc zp_completion_flag ; zp_robot_count == 0: set completion flag
@@ -2872,7 +2902,7 @@ l08                 lda zp_collision_class_sprite04 ; Melee impact: check contac
                     eor #$ff
                     cmp zp_melee_debounce_cache
                     beq l14              ; Same contact as previous frame: return without repeating effect
-                    lda #SoundEvent.MELEE_ROBOT ; Latch melee sound/event code $1A
+                    lda #SoundEvent.MELEE_ROBOT ; Queue SoundEvent.MELEE_ROBOT ($1A).
                     sta zp_sound_trigger
                     jsr stun_robot_slot  ; Stun target robot slot zp_loop_counter (robot_slot_freeze_timer,x = $10)
                     jsr reverse_robot_velocity_on_change ; Update debounce cache and reverse target robot velocity
@@ -2948,7 +2978,7 @@ l16                 ldx zp_loop_counter  ; Compute damage 8 or 16 from (robot_sl
                     lda #$00
 l17                 sta robot_slot_energy ; Store clamped player energy ; x-ref: $1b0b
                     jsr deactivate_robot_slot ; Deactivate collided object slot and release its sprite
-                    lda #SoundEvent.MELEE_DEBRIS ; Latch sound/event code $19
+                    lda #SoundEvent.MELEE_DEBRIS ; Queue SoundEvent.MELEE_DEBRIS ($19).
                     sta zp_sound_trigger
                     rts
 l18                 lda robot_slot_energy ; Debris: subtract deck index zp_deck_level from player energy robot_slot_energy ; x-ref: $1a67
@@ -2958,7 +2988,7 @@ l18                 lda robot_slot_energy ; Debris: subtract deck index zp_deck_
                     lda #$00
 l19                 sta robot_slot_energy ; Store clamped player energy and latch event $19 ; x-ref: $1b20
                     lda #SoundEvent.MELEE_DEBRIS
-                    sta zp_sound_trigger ; Store sound/event code $19
+                    sta zp_sound_trigger ; Store SoundEvent.MELEE_DEBRIS in slot 0.
                     rts
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -3507,8 +3537,8 @@ l03                 jsr sub_anim_step_from_ptr ; Rewind one step ; x-ref: $1de0
                     lda #$f2             ; Marker color $F2
                     ldy zp_active_column ; Y = active column zp_active_column
                     sta (zp_ptr_color_row_lo),y ; Paint marker color at active column
-                    lda #SoundEvent.PANEL_CURSOR_HIT ; Queue sound/event $0A
-                    sta zp_sound_trigger ; Store sound/event trigger zp_sound_trigger
+                    lda #SoundEvent.PANEL_CURSOR_HIT ; Queue SoundEvent.PANEL_CURSOR_HIT ($0A).
+                    sta zp_sound_trigger ; Store SoundEvent.PANEL_CURSOR_HIT in slot 0.
 l04                 rts                  ; Return ; x-ref: $1d77, $1dab, $1db4
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -4404,18 +4434,21 @@ transfer_animation_loop
 ; before retrying; otherwise resolve_robot_transfer_result completes the transfer
 ; and plays the result animation.
 ; 
-; Inputs:  zp_target_robot_slot = target robot slot index (nonzero); robot_slot_type/robot_slot_sprite_index/robot_slot_energy = robot
+; Inputs:  zp_target_robot_slot = target robot slot index (nonzero);
+;          robot_slot_type/robot_slot_sprite_index/robot_slot_energy = robot
 ;          type, sprite-slot and energy tables; fire button state via
 ;          wait_for_fire_release; screen_str_69CB/screen_str_69A4 text records;
 ;          pattern_defs_6C6C charset animation records.
 ; Outputs: Transfer resolved via resolve_robot_transfer_result (player robot/score
-;          updated, or target cleared/released); zp_sound_trigger = $1B or $0E, zp_sound_trigger_slot1 = $09
-;          event/sound codes; raster stage-2 SMC operands smc_irq_stage1_d016_operand = $D0 and
-;          smc_irq_stage2_d018_operand = $2F; VIC-II $D015 = $00 during the duel; zp_scratch_78 = 0 after the
-;          retry animation; $4400/$4500 text pointer tables cleared per round.
+;          updated, or target cleared/released); queues SoundEvent.TIMEOUT or
+;          SoundEvent.TRANSFER_NO_MATCH in slot 0 and SoundEvent.TRANSFER_RETRY in
+;          slot 1; raster SMC operands smc_irq_stage1_d016_operand=$D0 and
+;          smc_irq_stage2_d018_operand=VicLayout.SCREEN_4800_CHARSET_7800;
+;          VIC-II $D015=$00 during the duel; zp_scratch_78=0 after retry
+;          animation; $4400/$4500 text pointer tables cleared per round.
 ; Side Effects: Writes screen/color RAM and VIC-II registers via callees (and
-;          $D015 directly), patches self-modifying raster IRQ operands at $6F1C/
-;          $6F55, polls CIA1 joystick, waits frames, and plays sound/events;
+;          $D015 directly), patches self-modifying raster IRQ operands at
+;          $6F1C/$6F55, polls CIA1 joystick, waits frames, and plays sound/events;
 ;          clobbers A, X, Y and flags.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 run_influence_transfer_sequence
@@ -4428,17 +4461,17 @@ run_influence_transfer_sequence
                     jsr wait_for_fire_release ; Wait for joystick fire button release
                     lda #$d0             ; VIC $D016 base value $D0 (multicolor mode, no X-scroll)
                     sta smc_irq_stage1_d016_operand ; Patch stage-2 LDA at $6F1B (smc_irq_stage1_d016_operand = $D0)
-                    lda #$2f             ; VIC $D018 layout $2F (screen $4800, charset $7800)
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800 ; VIC $D018 layout $2F (screen $4800, charset $7800)
                     sta smc_irq_stage2_d018_operand ; Patch stage-2 LDA at $6F54 (smc_irq_stage2_d018_operand = $2F)
                     lda #$00             ; Disable all VIC-II sprites during the transfer screen
                     sta $d015            ; Sprite display Enable = 0; Sprite display Enable
 transfer_round_retry
                     jsr clear_text_record_pointers ; Retry entry: clear text-record pointer tables $4400/$4500 ; x-ref: $22fc
-                    lda #SoundEvent.TRANSFER_RETRY ; Queue sound/event $09
-                    sta zp_sound_trigger_slot1 ; Store sound/event code zp_sound_trigger_slot1 = $09
+                    lda #SoundEvent.TRANSFER_RETRY ; Queue SoundEvent.TRANSFER_RETRY ($09).
+                    sta zp_sound_trigger_slot1 ; Store SoundEvent.TRANSFER_RETRY in slot 1.
                     jsr overlay_title_screen ; Initialize overlay title-screen backdrop at $E010
-                    lda #SoundEvent.TIMEOUT ; Queue sound/event $1B
-                    sta zp_sound_trigger ; Store sound/event code zp_sound_trigger = $1B
+                    lda #SoundEvent.TIMEOUT ; Queue SoundEvent.TIMEOUT ($1B).
+                    sta zp_sound_trigger ; Store SoundEvent.TIMEOUT in slot 0.
                     jsr run_influence_transfer_loop ; Run Influence robot-transfer duel until completion
                     lda zp_result_head_color ; A = final selected/winning head color zp_result_head_color
                     cmp #$f8             ; Test for background/no-match result $F8
@@ -4446,8 +4479,8 @@ transfer_round_retry
                     ldx #<screen_str_69A4 ; Low byte of screen_str_69A4 no-match message record pointer
                     ldy #>screen_str_69A4 ; High byte of screen_str_69A4 no-match message record pointer
                     jsr draw_text_record ; Draw no-match message record screen_str_69A4
-                    lda #SoundEvent.TRANSFER_NO_MATCH ; Queue sound/event $0E
-                    sta zp_sound_trigger ; Store sound/event code zp_sound_trigger = $0E
+                    lda #SoundEvent.TRANSFER_NO_MATCH ; Queue SoundEvent.TRANSFER_NO_MATCH ($0E).
+                    sta zp_sound_trigger ; Store SoundEvent.TRANSFER_NO_MATCH in slot 0.
                     lda #$40             ; 64-frame no-match animation count
                     sta zp_scratch_78    ; Store frame count zp_scratch_78 = $40
 miss_animation_loop lda #$00             ; Clear completion flag zp_completion_flag so the next duel runs ; x-ref: $22fa
@@ -5076,7 +5109,7 @@ run_lift_deck_map_loop
                     ldx #<screen_str_6BFB ; Point X/Y at status text record screen_str_6BFB (row 2, col 2).
                     ldy #>screen_str_6BFB
                     jsr draw_text_record ; Draw lift status text record.
-                    lda #SoundEvent.CONFIRM_EXIT ; Queue sound/event trigger $16 in zp_sound_trigger_slot1.
+                    lda #SoundEvent.CONFIRM_EXIT ; Queue SoundEvent.CONFIRM_EXIT ($16) in slot 1.
                     sta zp_sound_trigger_slot1
                     jsr wait_for_fire_release ; Wait for fire button release before accepting lift movement input.
 lift_input_poll_loop
@@ -5129,7 +5162,7 @@ lift_after_entry_move
 lift_exit_to_mobile jsr enter_mobile_mode ; Enter MOBILE mode on the selected deck (sets zp_player_mode=$80 and draws MOBILE text). ; x-ref: $268b
                     lda #$c0             ; Set IRQ stage-1 $D016 base operand smc_irq_stage1_d016_operand = $C0 (multicolor off for gameplay split).
                     sta smc_irq_stage1_d016_operand
-                    lda #$21             ; Set IRQ stage-2 $D018 layout operand smc_irq_stage2_d018_operand = $21 for gameplay view.
+                    lda #VicLayout.SCREEN_4800_CHARSET_4000 ; Set IRQ stage-2 $D018 layout operand smc_irq_stage2_d018_operand = $21 for gameplay view.
                     sta smc_irq_stage2_d018_operand
                     jsr restore_vic_sprite_state ; Restore VIC-II sprite/display state saved at routine entry.
                     rts                  ; Return to caller with viewport and deck updated.
@@ -5165,13 +5198,13 @@ advance_lift_entry_in_shaft
                     lda state_tbl_6CC8,y ; Same shaft: look up destination deck number
                     sty zp_lift_entry    ; Commit new lift entry index
                     sta zp_scratch_0F    ; Temporarily hold destination deck in zp_scratch_0F
-                    lda #SoundEvent.DECK_CHANGE ; Queue sound/event $10 while remapping old deck
+                    lda #SoundEvent.DECK_CHANGE ; Queue SoundEvent.DECK_CHANGE ($10) while remapping old deck.
                     sta zp_sound_trigger_slot1
                     jsr remap_deck_map_tiles ; Remap old deck's screen tile rectangle
                     lda zp_scratch_0F    ; Restore destination deck
                     sta zp_deck_index    ; Switch current deck zp_deck_index
                     jsr remap_deck_map_tiles ; Remap new deck tile rectangle on screen
-                    lda #SoundEvent.DECK_CHANGE ; Queue sound/event $10 in sound trigger slot 0
+                    lda #SoundEvent.DECK_CHANGE ; Queue SoundEvent.DECK_CHANGE ($10) in slot 0.
                     sta zp_sound_trigger
                     jsr build_deck_tile_map ; Rebuild tile map for new deck
 l00                 rts                  ; x-ref: $2710
@@ -5543,7 +5576,7 @@ l06                 rts                  ; Return to caller ; x-ref: $2919
 raster_irq_toggle_handler
                     .block
                     pha                  ; Preserve A across hardware IRQ ; x-ref: $1092, $1094, $288e, $2890
-                    lda #$2f             ; VIC memory map value: screen at $0800, charset at $3800
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800 ; VIC memory map value: screen at $0800, charset at $3800
                     sta $d018            ; VIC-II memory control: screen/charset pointers; VIC Memory Control Register
                     lda zp_background_color_shadow ; Active background/border color
                     sta $d021            ; Set VIC-II background color 0; Background Color 0
@@ -6005,26 +6038,30 @@ l03                 inx                  ; Advance destination record index X. ;
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Console state dispatcher for the deck console view: initializes the console
-; panel when zp_console_state bit 6 is set, runs the 4-entry vertical sprite selector when
-; bit 7 is set, or dispatches zp_console_state values 0-4 through handler_table_6BE1 via a
-; self-modified JMP.
+; panel when ConsoleState.INIT_REQUEST is set, runs the 4-entry vertical sprite
+; selector when bit 7 is set, or dispatches zp_console_state values 0-4 through
+; handler_table_6BE1 via a self-modified JMP.
 ; 
-; Inputs:  zp_console_state = console state byte (bit 6 init request, bit 7 selector active,
-;          bits 0-3 state/selection); zp_joystick_y = vertical joystick axis (-1 up,
-;          +1 down, 0 centered); zp_fire_state = fire state ($00 pressed, $10 released);
-;          robot_slot_type = saved robot ID; zp_deck_level/zp_deck_index/zp_destruction_counter = status panel values.
-; Outputs: zp_console_state = updated state (bit 6 cleared on init; bit 7 stripped on fire
-;          leaving selection 0-3); zp_sprite_index..zp_sprite_pointer = sprite state scratch; zp_robot_type_index =
-;          robot ID index; zp_console_page_index = 0 on selector updates; zp_background_color_shadow = $F8; zp_sound_trigger =
-;          $15 on selection move, $16 on fire.
-; Side Effects: Rewrites VIC-II sprite registers from object_defs_6B89, clears and
-;          recolors map viewport rows 8-24, redraws the console status panel and
-;          screen_str_69E4 text record, and patches the JMP operand at
+; Inputs:  zp_console_state = console state byte (INIT_REQUEST bit 6,
+;          SELECTOR_ACTIVE bit 7, low nibble state/selection);
+;          zp_joystick_y = vertical joystick axis (-1 up, +1 down, 0 centered);
+;          zp_fire_state = fire state ($00 pressed, $10 released);
+;          robot_slot_type = saved robot ID;
+;          zp_deck_level/zp_deck_index/zp_destruction_counter = status panel values.
+; Outputs: zp_console_state = updated state (init bit cleared on init; bit 7
+;          stripped on fire leaving selection 0-3); sprite state scratch in
+;          zp_sprite_index..zp_sprite_pointer; zp_robot_type_index = robot ID
+;          index; zp_console_page_index = 0 on selector updates;
+;          zp_background_color_shadow = $F8; queues SoundEvent.SELECTION_MOVE or
+;          SoundEvent.CONFIRM_EXIT on move/fire.
+; Side Effects: Rewrites VIC-II sprite registers from object_defs_6B89, clears
+;          and recolors map viewport rows 8-24, redraws the console status panel
+;          and screen_str_69E4 text record, and patches the JMP operand at
 ;          $2C22/$2C23; clobbers A, X, Y and flags.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 console_state_dispatch
                     lda zp_console_state ; Load console state byte zp_console_state. ; x-ref: $151c
-                    and #$40             ; Test bit 6: console view initialization requested.
+                    and #ConsoleState.INIT_REQUEST ; Test bit 6: console view initialization requested.
                     bne console_init_view ; Bit 6 set -> run console display/sprite setup.
                     lda zp_console_state ; Reload state and test bit 7.
                     bmi console_selection_update ; Bit 7 set -> run active selection handler.
@@ -6076,13 +6113,13 @@ console_selection_update
                     beq selection_refresh_sprites ; Centered -> skip movement, just refresh selection colors.
                     bmi selection_move_up ; Negative (up) -> decrement selection.
                     lda zp_console_state ; Down pressed: load state and test upper clamp $83.
-                    cmp #$83             ; State >= $83 (selection 3) -> clamp, no move.
+                    cmp #ConsoleState.SELECTOR_ACTIVE_3 ; State >= $83 (selection 3) -> clamp, no move.
                     bcs selection_refresh_sprites
                     inc zp_console_state ; Advance console selection state.
 selection_sprite_update
                     clc                  ; A still holds old state; +1 gives old selected sprite slot (1-4). ; x-ref: $2c92
                     adc #$01
-                    and #$0f             ; Mask to sprite slot index 0-3.
+                    and #ConsoleState.SELECTION_MASK ; Mask to sprite slot index 0-3.
                     sta zp_sprite_index  ; Store old selected sprite index in zp_sprite_index.
                     jsr read_sprite_state ; Read current VIC-II sprite state for old selection.
                     lda object_def_1_color ; Normal (unhighlighted) color $FF from object_def_1_color.
@@ -6092,13 +6129,13 @@ selection_sprite_update
                     sta zp_sound_trigger
                     jmp selection_refresh_sprites ; Continue to refresh newly selected sprite.
 selection_move_up   lda zp_console_state ; Up pressed: load state and test lower clamp $81. ; x-ref: $2c67
-                    cmp #$81
+                    cmp #ConsoleState.SELECTOR_ACTIVE_1
                     bcc selection_refresh_sprites ; State < $81 (selection 0) -> clamp, no move.
                     dec zp_console_state ; Move selection state backward.
                     jmp selection_sprite_update ; Recolor previous selection sprite as normal.
 selection_refresh_sprites
                     lda zp_console_state ; Compute selected sprite slot = (state & $0F) + 1. ; x-ref: $2c65, $2c6d, $2c87, $2c8e
-                    and #$0f             ; Extract current selection index 0-3.
+                    and #ConsoleState.SELECTION_MASK ; Extract current selection index 0-3.
                     clc
                     adc #$01             ; Offset by 1 -> sprite slots 1-4.
                     sta zp_sprite_index  ; Store selected sprite index in zp_sprite_index.
@@ -6111,7 +6148,7 @@ selection_refresh_sprites
                     lda zp_fire_state    ; Test fire button state.
                     bne console_selection_rts ; Fire released -> return; fire pressed -> commit selection.
                     lda zp_console_state ; Strip bit 7 and keep selection index in low nibble.
-                    and #$0f
+                    and #ConsoleState.SELECTION_MASK
                     sta zp_console_state ; Store committed state 0-3.
                     lda #SoundEvent.CONFIRM_EXIT ; Queue confirm/exit sound trigger $16 on slot 0.
                     sta zp_sound_trigger
@@ -6130,7 +6167,7 @@ console_selection_rts
 console_exit_handler
                     .block
                     lda zp_console_state ; Load current console state byte zp_console_state. ; x-ref: $2cc8, $3005, $3066
-                    ora #$c0             ; Set bit 6 (transition) and bit 7 (exit requested).
+                    ora #ConsoleState.INIT_AND_SELECTOR ; Set bit 6 (transition) and bit 7 (exit requested).
                     sta zp_console_state ; Store updated console state back to zp_console_state.
                     lda #SoundEvent.CONFIRM_EXIT ; Select sound trigger command $16.
                     sta zp_sound_trigger ; Queue command in sound trigger slot 0 (zp_sound_trigger).
@@ -6768,7 +6805,7 @@ console_enter_handler
                     jmp console_exit_handler ; Fire pressed: tail-call console_exit_handler.
 b_3008              lda zp_console_page_index ; Perform setup only on first console frame (zp_console_page_index == 0). ; x-ref: $3003
                     bne r_3061
-                    lda #$2f             ; Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800 ; Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.
                     sta smc_irq_stage2_d018_operand
                     lda vic_shadow_background_color ; Restore saved background color shadow from $02D3.
                     sta zp_background_color_shadow
@@ -6846,7 +6883,7 @@ init_fixed_deck_map_view
                     .block
                     lda zp_console_page_index ; Only initialise fixed map view when zp_console_page_index == 0. ; x-ref: $2681, $3064
                     bne r_3061
-                    lda #$2f             ; Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800 ; Patch IRQ stage-2 VIC $D018 operand smc_irq_stage2_d018_operand to $2F.
                     sta smc_irq_stage2_d018_operand
                     ldx #<fixed_map_stream ; Point zp_ptr_data_lo/zp_ptr_data_hi at fixed_map_stream ($F180).
                     ldy #>fixed_map_stream
@@ -7067,7 +7104,7 @@ l00                 rts                  ; Return to caller. ; x-ref: $319b
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 configure_text_display_mode
                     .block
-                    lda #$2d             ; Patch stage-2 IRQ LDA #$2F operand at $6F55 to $2D (charset $7000). ; x-ref: $2c2b, $2cca, $36b9, $3737, $37dc, ...
+                    lda #VicLayout.SCREEN_4800_CHARSET_7000 ; Patch stage-2 IRQ LDA #$2F operand at $6F55 to $2D (charset $7000). ; x-ref: $2c2b, $2cca, $36b9, $3737, $37dc, ...
                     sta smc_irq_stage2_d018_operand
                     lda #$f1             ; Set background color shadow zp_background_color_shadow = $F1 (white).
                     sta zp_background_color_shadow
@@ -7079,21 +7116,22 @@ configure_text_display_mode
                     rts
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Per-frame fire-button mode handler: implements the zp_player_mode mode state machine
-; (0 = TRANSFER displayed while fire held, 1 = WEAPON held/firing, 2 = fire
-; held with no direction waiting 8 frames, $80 = MOBILE default). Updates
-; zp_player_mode and the 8-frame timer zp_mode_hold_timer, draws the current mode label through
+; Per-frame fire-button mode handler: implements the zp_player_mode state machine
+; (PlayerMode.TRANSFER while fire is held, WEAPON held/firing, WAIT when fire is
+; held with no direction for 8 frames, MOBILE default). Updates zp_player_mode
+; and the 8-frame timer zp_mode_hold_timer, draws the current mode label via
 ; draw_text_record ("MOBILE" $698A, "WEAPON" $6997, "TRANSFER" $697D), and
 ; calls fire_player_weapon while fire is held in the weapon states.
 ; 
-; Inputs:  zp_player_mode = current mode (0, 1, 2, $80); zp_joystick_y = vertical joystick
-;          axis; zp_joystick_x = horizontal joystick axis; zp_fire_state = fire button state
-;          ($00 pressed, $10 released); mode_timer_reload_value = constant 8 (immediate operand
-;          byte of enter_mobile_mode's LDA #$08).
-; Outputs: zp_player_mode = updated mode; zp_mode_hold_timer = mode timer (8 or decremented);
-;          status text record drawn at row 2, column 2 on mode changes.
-; Side Effects: Draws screen text via draw_text_record; calls fire_player_weapon which
-;          updates weapon/sprite state; clobbers A, X, Y and flags.
+; Inputs:  zp_player_mode = current PlayerMode; zp_joystick_y = vertical joystick
+;          axis; zp_joystick_x = horizontal joystick axis; zp_fire_state = fire
+;          button state ($00 pressed, $10 released); mode_timer_reload_value =
+;          constant 8 (immediate operand byte of enter_mobile_mode's LDA #$08).
+; Outputs: zp_player_mode = updated PlayerMode; zp_mode_hold_timer = mode timer
+;          (8 or decremented); status text record drawn at row 2, column 2 on
+;          mode changes.
+; Side Effects: Draws screen text via draw_text_record; calls fire_player_weapon
+;          which updates weapon/sprite state; clobbers A, X, Y and flags.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 update_fire_mode_handler
                     .block
@@ -8157,7 +8195,7 @@ static_fill_page_check
                     bcc static_noise_fill_loop
                     sta zp_frame_counter ; Seed frame/shake counter zp_frame_counter = $4C
                     lda #SoundEvent.STATIC_SHAKE
-                    sta zp_sound_trigger ; Queue sound/event trigger $0F in zp_sound_trigger
+                    sta zp_sound_trigger ; Queue SoundEvent.STATIC_SHAKE ($0F).
 glyph_shake_loop    jsr update_animated_glyph_frames ; Animate custom glyph frames; zp_frame_counter bit 0 gates to even frames ; x-ref: $37d9
                     inc zp_frame_counter ; Advance frame counter; exit at $80 after 52 frames
                     bmi transmission_message_setup
@@ -8185,7 +8223,7 @@ transmission_message_setup
                     ldy #>screen_str_6E3F
                     jsr draw_text_record ; Draw 'TERMINATED' record screen_str_6E3F (row 22, col 14)
                     lda #SoundEvent.TRANSMISSION_TERMINATED
-                    sta zp_sound_trigger ; Queue sound/event trigger $05 in zp_sound_trigger
+                    sta zp_sound_trigger ; Queue SoundEvent.TRANSMISSION_TERMINATED ($05).
                     lda #$58
                     sta zp_scratch_78    ; Hold counter zp_scratch_78 = $58 (88 passes)
 transmission_hold_loop
@@ -9251,8 +9289,8 @@ l11                 lda palette_entry_06_attract_color ; Idle attract color from
                     lda zp_frame_counter ; Every 8 frames latch zp_sound_trigger = $1C
                     and #$07
                     bne l12              ; Nonzero low bits -> return
-                    lda #SoundEvent.ENERGY_BLINK ; Set screen/status selector $1C
-                    sta zp_sound_trigger ; Store selector in zp_sound_trigger
+                    lda #SoundEvent.ENERGY_BLINK ; Queue SoundEvent.ENERGY_BLINK ($1C).
+                    sta zp_sound_trigger ; Store SoundEvent.ENERGY_BLINK in slot 0.
 l12                 rts                  ; Return ; x-ref: $3e2b
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -9570,7 +9608,7 @@ screen_ram_page_4900
                     .text "W]0]QN", $ff, $aa, "rMN_RLN00O[Xb0K^" ; x-ref: $1105
 ; Screen RAM row 7 base ($4800 + 7*$28 = $4918); target of screen_row_base_hi/lo entry 7.
 screen_row7_base    .text "[WRWP0X^](0m[JW\ON[", $ff, $ac, "r]X0J0WNt0[XKX]00[N" ; x-ref: $0d02
-; Screen RAM row 8 base ($4800 + 8*$28 = $4940) and start of the 17-row map viewport ($4940-$4BE7); used as screen work pointer base and screen_row_base_hi/lo entry 8. Xref from $3998 is an initial SMC operand artifact (patched at $3999/$399A).
+; Screen RAM row 8 base ($4800 + 8*$28 = $4940) and start of the 17-row map viewport ($4940-$4BE7); used as a screen work pointer base and as screen_row_base_hi/lo entry 8.
 screen_row8_base    .text "Z^R[N\0]QN0MN_RLN", $ff, $ae, "r]X0M[JRW0R]\0QX\]0XO" ; x-ref: $0d03, $2bb2, $2bb4, $30a6, $30a8, ...
 ; Screen RAM row 9 base ($4800 + 9*$28 = $4968); target of screen_row_base_hi/lo entry 9.
 screen_row9_base    .text "0NWN[P""0RW0X[MN[", $ff, $b0, "r]X0]JTN0R]0X_N[(0?JRU" ; x-ref: $0d04
@@ -9627,7 +9665,7 @@ sprite_ptr_vic_7    .text "O"            ; x-ref: $6f78
 .binary "paradroid_4c00_50ff.bin"
                     .encode
                     .enc "screen"
-; Continuation of screen-text record bank from $4000; copied to $DC00-$DED9; ends with $FF terminator at $53D9.
+; Continuation of screen-text record bank from $4000 (3-page copy to $DC00-$DEFF); record data ends with $FF terminator at $53D9. Bytes $5200-$53FF are later reused as sprite_pattern_workspace.
 screen_text_bank_part2
                     .text "R[\]0MRPR]0\QXtW00R\", $ff, $a0, $7a, "]QN0RbYX[]JW]0XWN" ; x-ref: $1024, $1026
                     .text ")0]QN0LUJ\\0XO0]QN", $ff, $a2, $7a, "[XKX](0V]0MNWX]N\0]"
@@ -9636,7 +9674,7 @@ screen_text_bank_part2
                     .text "Z^R[""0\""\]Nb", $ff, $a8, $7a, "J]0J0LXW\XUN(0hWU""0MJ]J0J"
                     .text "KX^]0^WR]\", $ff, $aa, $7a, "XO0J0UXtN[0LUJ\\00]QJW0""X^["
                     .text "0L^[[NW]", $ff, $ac, $7a, "QX\]0"
-; Base of 512-byte dynamic robot sprite-pattern workspace ($5200-$53FF; 8 slots x $40 bytes indexed by sprite index); zero-filled at attract restart and rebuilt in VIC bank 1.
+; Runtime alias for the robot sprite-pattern workspace ($5200-$53FF; 8 slots x $40 bytes indexed by sprite index). Initial bytes are part of screen_text_bank_part2 (copied to $DC00-$DEFF at startup); $5200-$53FF is then zero-filled at attract restart and used as the VIC bank 1 sprite-pattern workspace.
 sprite_pattern_workspace
                     .text "R\0J_JRUJKUN)0\RWLN00R]0R\00]QN", $ff, $ae, $7a, "QX\]-\" ; x-ref: $1128, $112a
                     .text "0\NL^[R]""0LUNJ[JWLN00tQRLQ0R\", $ff, $b0, $7a, "^\NM0]X0"
@@ -9651,7 +9689,7 @@ sprite_pattern_workspace
                     .text "M[XRM0Y[XP[JbbNM0K""", $ff, $b0, $ae, ":WM[Nt0;[J""K[XXT(", $ff
                     .text $b2, $b0, "lX^WM0JM_RLN0K""", $ff, $b4, $b0, "l]N_N0m^[WN[(", $ff
                     .endencode
-; End-of-text-bank sentinel record ($80 $00 $FF), $FF padding, then zero fill to $53FF (end of 3-page copy span).
+; End-of-text-bank sentinel record ($80 $00 $FF) at $53DA-$53DC, followed by $FF padding and zero fill to $53FF (end of the 3-page copy span).
 text_bank_sentinel  .byte $80, $00, $ff, $ff, $ff, $ff
                     .fill 32, $00
 .binary "paradroid_5400_68ff.bin"
@@ -9924,17 +9962,18 @@ str_version         .text "VERSION 1.0", $00
                     .byte $ff, $00, $ff, $48, $ff, $00, $60, $60
                     .byte $ff, $00, $ff, $ff
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Raster IRQ stage 0 handler: reinitializes the VIC-II screen mode/layout and
-; background color for the next display stage, acknowledges the interrupt,
-; re-arms raster compare at line $5B, redirects the hardware IRQ vector to
-; stage 1 at $6F04, bumps the IRQ counter, and clears a 7-byte scratch buffer.
+; Raster IRQ stage 0 handler (entered at raster line $FE): reinitializes the
+; VIC-II screen mode/layout and background color for the top display band,
+; acknowledges the interrupt, re-arms raster compare at line $5B, redirects the
+; hardware IRQ vector to stage 1 at $6F04, bumps the frame-sync counter
+; zp_frame_sync_flag, and clears the 7-byte scratch buffer $4BF8-$4BFE.
 ; 
-; Inputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF)
-; Outputs: $D011/$D016/$D018 (VIC mode), $D021 (background color),
-;          $D019 (IRQ flags cleared), $D012 (raster compare = $5B),
-;          $FFFE/$FFFF (next handler = $6F04), $4B incremented,
-;          $4BF8-$4BFE cleared
-; Side Effects: VIC-II raster IRQ stage advances; CPU A is saved/restored
+; Inputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF).
+; Outputs: $D011/$D016/$D018 (VIC mode, D018=$2D (charset $7000 view layout)),
+;          $D021 (background color), $D019 (IRQ flags cleared), $D012 (raster
+;          compare = $5B), $FFFE/$FFFF (next handler = $6F04),
+;          zp_frame_sync_flag incremented, $4BF8-$4BFE cleared.
+; Side Effects: Advances the VIC-II raster IRQ chain; saves/restores A.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 irq_raster_stage0_5b
                     .block
@@ -9943,7 +9982,7 @@ irq_raster_stage0_5b
                     sta $d011            ; VIC control 1 = $10: text mode, DEN on, 24 rows, YSCROLL 0; VIC Control Register 1
                     lda #$c8
                     sta $d016            ; VIC control 2 = $C8: 40 columns, XSCROLL 0, multicolor off; VIC Control Register 2
-                    lda #$2d
+                    lda #VicLayout.SCREEN_4800_CHARSET_7000
                     sta $d018            ; VIC memory layout = $2D: screen matrix $0800, charset $3000; VIC Memory Control Register
                     lda #$f1
                     sta $d021            ; background color 0 = white (low nibble 1); Background Color 0
@@ -9968,14 +10007,16 @@ irq_raster_stage0_5b
                     rti                  ; restore A and return from hardware IRQ
                     .bend
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Raster IRQ stage 1 (raster line $5B): brief delay, restore VIC display state
-; from ZP, acknowledge IRQ, and re-arm the next split at line $76.
+; Raster IRQ stage 1 handler (entered at raster line $5B): brief delay, restore
+; VIC-II display state from zero page (including VicLayout $21), acknowledge the
+; IRQ, and re-arm the next split at line $76.
 ; 
-; Inputs:  zp_active_background_color = background color; zp_vic_x_scroll = VIC $D016 scroll/display bits;
-;          zp_vic_y_scroll = VIC $D011 low-nibble display bits and stage-2 delay selector.
+; Inputs:  zp_active_background_color = background color; zp_vic_x_scroll = VIC
+;          $D016 scroll/display bits; zp_vic_y_scroll = VIC $D011 low-nibble
+;          display bits and stage-2 delay selector.
 ; Outputs: VIC-II $D011/$D012/$D016/$D018/$D019/$D021; hardware IRQ vector
-;          $FFFE/$FFFF = $6F4C (stage 2); immediate delay count at $6F4F (1 or 7).
-; Side Effects: A preserved; X/Y untouched; patches stage-2 LDA operand at $6F4F,
+;          $FFFE/$FFFF = $6F4C (stage 2); delay count at $6F4F (1 or 7).
+; Side Effects: Preserves A and X/Y; patches stage-2 LDA operand at $6F4F;
 ;          returns via RTI to interrupted code.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 irq_raster_stage1_76
@@ -9995,7 +10036,7 @@ smc_irq_stage1_d016_operand =*+$01       ; x-ref: $10fc, $153f, $22af, $26f9, $3
                     lda #$d0             ; Base VIC control 2: $D0 (multicolor mode set)
                     ora zp_vic_x_scroll  ; Merge X-scroll/CSEL bits from zp_vic_x_scroll
                     sta $d016            ; VIC Control Register 2
-                    lda #$21             ; VIC memory layout $21 for this split
+                    lda #VicLayout.SCREEN_4800_CHARSET_4000 ; VIC memory layout $21 for this split
                     sta $d018            ; VIC Memory Control Register
                     lda #$01             ; Acknowledge raster interrupt
                     sta $d019            ; VIC Interrupt Request Register (IRR)
@@ -10018,17 +10059,20 @@ irq_stage1_store_delay
                     rti                  ; Return from hardware IRQ
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 ; Raster IRQ stage 2 handler (entered on raster line $76 via $FFFE/$FFFF):
-; brief variable delay, switch VIC charset/screen layout to $7800/$4800, restore
-; background color from zp_background_color_shadow, acknowledge the IRQ, re-arm raster compare at
-; line $F6, copy the 8-byte shadow sprite-pointer table ($020D-$0214) into the
-; VIC sprite pointers at $4BF8-$4BFF, redirect the hardware IRQ vector to
-; stage 3 at $6FC0, clear the IRQ counter zp_frame_sync_flag, and call the sound driver.
+; brief variable delay, switch VIC charset/screen layout to $7800/$4800 via
+; smc_irq_stage2_d018_operand, restore background color from
+; zp_background_color_shadow, acknowledge the IRQ, re-arm raster compare at line
+; $F6, copy the 8-byte shadow sprite-pointer table ($020D-$0214) into the VIC
+; sprite pointers at $4BF8-$4BFF, redirect the hardware IRQ vector to stage 3 at
+; $6FC0, clear zp_frame_sync_flag, and call the sound driver.
 ; 
-; Inputs:  zp_background_color_shadow = background color 0; $020D-$0214 = 8 shadow sprite pointers;
-;          $6F4F = delay count patched by stage 1 ($6F47) to 1 or 7.
+; Inputs:  zp_background_color_shadow = background color 0; $020D-$0214 = 8
+;          shadow sprite pointers; $6F4F = delay count patched by stage 1
+;          ($6F47) to 1 or 7.
 ; Outputs: VIC-II $D018/$D021/$D019/$D01A/$D012/$D011; $FFFE/$FFFF = $6FC0;
-;          $4BF8-$4BFF = copied sprite pointers; zp_frame_sync_flag cleared; A/X/Y preserved.
-; Side Effects: Advances raster IRQ chain to stage 3 (raster $F6); calls
+;          $4BF8-$4BFF = copied sprite pointers; zp_frame_sync_flag cleared;
+;          A/X/Y preserved.
+; Side Effects: Advances the raster IRQ chain to stage 3 (raster $F6); calls
 ;          sound_driver_entry (overlay at $0500) each frame; A saved/restored.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 irq_raster_stage2_f6
@@ -10040,7 +10084,7 @@ irq_stage2_delay_loop
                     sbc #$01             ; Raster-sync delay loop (count down to 0) ; x-ref: $6f52
                     bne irq_stage2_delay_loop
 smc_irq_stage2_d018_operand =*+$01       ; x-ref: $10f7, $1181, $1244, $132c, $13d4, ...
-                    lda #$2f
+                    lda #VicLayout.SCREEN_4800_CHARSET_7800
                     sta $d018            ; VIC layout $2F: screen matrix $4800, charset $7800 (VIC bank 1); VIC Memory Control Register
                     lda zp_background_color_shadow
                     sta $d021            ; Restore background color 0 from zp_background_color_shadow for this split; Background Color 0
@@ -10090,16 +10134,17 @@ smc_irq_stage2_d018_operand =*+$01       ; x-ref: $10f7, $1181, $1244, $132c, $1
 ; Raster IRQ stage 3 handler (entered via $FFFE/$FFFF at raster line $F6):
 ; clears the raster and sprite-sprite IRQ flags, enables raster IRQ only,
 ; re-arms the raster compare at line $FE, and redirects the hardware IRQ vector
-; to stage 0 at $6EC0; captures the sprite-to-sprite collision mask into $4F and
-; calls the cassette motor service before returning.
+; to stage 0 at $6EC0; captures the sprite-to-sprite collision mask into
+; zp_sprite_collision_mask ($4F) and calls cassette_motor_service before returning.
 ; 
-; Inputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF)
+; Inputs:  None (entered via the hardware IRQ vector at $FFFE/$FFFF).
 ; Outputs: $D019 (IRQ flags cleared), $D01A (IMR = $01, raster IRQ enabled),
 ;          $D012 (raster compare = $FE), $D011 re-latched (raster MSB = 0),
-;          $FFFE/$FFFF (next handler = $6EC0 stage 0), $4F = $D01E collision mask
-; Side Effects: VIC-II raster IRQ chain wraps to stage 0; calls
+;          $FFFE/$FFFF (next handler = $6EC0 stage 0), zp_sprite_collision_mask =
+;          $D01E collision mask.
+; Side Effects: Wraps the VIC-II raster IRQ chain to stage 0; calls
 ;          cassette_motor_service (updates $01 cassette motor bit and $0200);
-;          CPU A saved/restored, X/Y preserved
+;          saves/restores A, preserves X/Y.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 irq_raster_stage3_fe
                     .block
@@ -11147,7 +11192,7 @@ b_E548              lda zp_score_bcd_0,x ; x-ref: $e54e
                     stx zp_ptr_work_lo   ; Store destination pointer low byte in zp_ptr_work_lo
                     sty zp_ptr_work_hi   ; Store destination pointer high byte in zp_ptr_work_hi
                     jsr overlay_high_score_commit ; Commit initials and lowest score to screen row
-; RTS terminating the lowest-score high-score entry path ($E546 fall-through after overlay_high_score_commit); the [O] xref from $F104 is an artifact of the split deck_map_ptr table at $F100/$F110 (true deck-4 target is $F46C).
+; RTS terminating the lowest-score high-score entry path (fall-through from overlay_high_score_commit at $E546).
 overlay_low_score_return
                     rts                  ; Shared return used by the lowest-score path
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -11562,8 +11607,7 @@ robot_class_records .byte $66, $00, $67, $00, $68, $00, $69, $00
                     .fill 28, $00
                     .byte $7d, $00, $7e, $00, $7f, $00, $6b, $6c
                     .byte $87, $a2, $1a, $d8, $4f, $23, $24, $22
-; Byte at +$10 of robot class record #23 ($F0C0-$F0FF within 24 x 64-byte robot_class_records at $EB00); the [O] xref from $0D1A is an artifact of the split screen_row_base Hi/Lo table at $0CFB/$0D14, not a real pointer.
-robot_class_23_offset10
+; Robot class record 23 (+$10 byte) in the 24 x 64-byte robot_class_records table at $EB00.
                     .byte $d4, $09, $0c, $fe, $77, $78, $3d, $d5
                     .byte $a4, $2c, $12, $fe, $5b, $99, $3d, $08
                     .byte $0b, $1a, $5d, $56, $d6, $fe, $d7, $29
@@ -11849,8 +11893,7 @@ deck_map_stream_8   .byte $80, $47, $07, $84, $06, $06, $80, $38 ; x-ref: $f108
                     .byte $2a, $05, $95, $06, $05, $95, $07, $05
                     .byte $80, $30, $05, $16, $95, $05, $0d, $84
                     .byte $07, $09, $80
-; Byte +171 ($AB) of deck 8 compressed map stream ($F847-$F8F8, pointed to by deck_map_ptr_lo/hi[8]=$F847); auto label deck_map_stream_8_byte_171 is an artifact of splitting deck_map_ptr at $F110 (mispaired bytes $F110/$F111 with $F118/$F119).
-deck_map_stream_8_byte_171
+; Deck 8 map stream byte +171 ($AB) in the compressed stream $F847-$F8F8.
                     .byte $30, $08, $84, $06, $09, $80, $c0
 ; Deck 9 map stream (125 bytes, $F8F9-$F975); pointer from deck_map_ptr_lo/hi[9]; decoded by base $3590 with 4x4 templates from $E800.
 deck_map_stream_9   .byte $80, $8e, $07, $84, $06, $06, $80, $38 ; x-ref: $f109
@@ -11873,8 +11916,7 @@ deck_map_stream_9   .byte $80, $8e, $07, $84, $06, $06, $80, $38 ; x-ref: $f109
 deck_map_stream_10  .byte $80, $06, $07, $84, $0d, $0c, $84, $0d ; x-ref: $f10a
                     .byte $0c, $84, $04, $06, $80, $1e, $05, $16
                     .byte $95, $0c, $05
-; Byte +19 ($13) of deck 10 compressed map stream ($F976-$FA97, pointer deck_map_ptr_lo/hi[10]=$F976); auto label deck_map_stream_10_byte_19 is an artifact of splitting deck_map_ptr at $F110 (mispaired $F101 with $F109).
-deck_map_stream_10_byte_19
+; Deck 10 map stream byte +19 ($13) in the compressed stream $F976-$FA97.
                     .byte $95, $0d, $05, $95, $03, $1c, $05, $80
                     .byte $1e, $05, $12, $95, $0c, $05, $95, $0d
                     .byte $05, $15, $9d, $03, $05, $80, $1e, $0d
@@ -11889,8 +11931,7 @@ deck_map_stream_10_byte_19
                     .byte $05, $80, $1e, $05, $95, $04, $05, $95
                     .byte $08, $05, $15, $15, $01, $95, $07, $01
                     .byte $15, $15
-; Byte +125 ($7D) of deck 10 compressed map stream ($F976-$FA97, pointer $F976); auto label deck_map_stream_10_byte_125 is an artifact of splitting deck_map_ptr at $F110 (mispaired $F112 with $F11A).
-deck_map_stream_10_byte_125
+; Deck 10 map stream byte +125 ($7D) in the compressed stream $F976-$FA97.
                     .byte $05, $95, $04, $05, $80, $1e, $05, $95
                     .byte $04, $08, $84, $04, $02, $02, $04, $04
                     .byte $0e, $02, $02, $0a, $84, $07, $0a, $04
@@ -11925,7 +11966,7 @@ deck_map_stream_11  .byte $80, $06, $07, $84, $20, $06, $80, $1e ; x-ref: $f10b
                     .byte $15, $05, $80, $1e, $0d, $04, $04, $09
                     .byte $15, $15, $1d, $05, $95, $06, $05, $95
                     .byte $06, $14, $05
-; Deck 11 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $07 at $FAF4. Not a standalone pointer: the [O] xref from $F113 is an artifact of the split deck_map_ptr_hi table comment at $F110.
+; Deck 11 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $07 at $FAF4.
 deck_map_stream_11_rle_desc_faf3
                     .byte $95, $07, $05, $15, $15, $05, $80, $1e
                     .byte $05, $16, $18, $14, $95, $03, $05, $95
@@ -11961,7 +12002,7 @@ deck_map_stream_11_rle_desc_faf3
 ; Deck 12 map stream (315 bytes, $FBE5-$FD1F); pointer from deck_map_ptr_lo/hi[12]; decoded by base $3590 with 4x4 templates from $E800.
 deck_map_stream_12  .byte $80, $0a, $07, $84, $05, $0c, $84, $12 ; x-ref: $f10c
                     .byte $06, $80, $26, $05, $95, $05, $01
-; Deck 12 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $12 (18) at $FBF5. Not a standalone pointer: the [O] xref from $F114 is an artifact of the split deck_map_ptr_hi table comment at $F110.
+; Deck 12 compressed map stream RLE descriptor $95 (extended run: bit 7 set, template index 21), followed by repeat count $12 (18) at $FBF5.
 deck_map_stream_12_rle_desc_fbf4
                     .byte $95, $12, $05, $80, $26, $05, $95, $05
                     .byte $01, $95, $04, $1a, $17, $1b, $95, $0b
@@ -12030,10 +12071,10 @@ deck_map_stream_14  .byte $80, $0e, $07, $84, $0e, $0c, $84, $05 ; x-ref: $f10e
                     .byte $18, $05, $95, $03, $05, $95, $0e, $01
                     .byte $95, $05, $05, $80, $08, $0d, $84, $03
                     .byte $02, $0e, $84, $03, $06, $80
-; Deck 14 compressed map stream RLE repeat-count byte $14 (20 repeats) for the extended descriptor $80 at $FDF4. Not a pointer: the [O] xref from $F115 is an artifact of the split deck_map_ptr_hi table comment at $F110.
+; Deck 14 compressed map stream RLE repeat-count byte $14 (20 repeats) for extended descriptor $80 at $FDF4.
 deck_map_stream_14_rle_count_fdf5
                     .byte $14
-; Deck 14 compressed map stream RLE descriptor $05 (single run, template index 5). Not a pointer: the [O] xref from $F116 is an artifact of the split deck_map_ptr_hi table comment at $F110.
+; Deck 14 compressed map stream RLE descriptor $05 (single run, template index 5).
 deck_map_stream_14_rle_desc_fdf6
                     .byte $05, $95, $03, $01, $95, $0e, $05, $15
                     .byte $15, $0f, $15, $15, $05, $80, $08, $05
@@ -12069,7 +12110,7 @@ deck_map_stream_15  .byte $80, $12, $07, $84, $0e, $0c, $04, $06 ; x-ref: $f10f
                     .byte $06, $80, $1a, $05, $95, $03, $1d, $15
                     .byte $15, $16, $05, $95, $03, $0f, $15, $07
                     .byte $84, $03, $0c, $02
-; Deck 15 compressed map stream RLE descriptor $84 (extended run: bit 7 set, template index 4), followed by repeat count $03 at $FEF8. Not a standalone pointer: the [O] xref from $F117 is an artifact of the split deck_map_ptr_hi table comment at $F110.
+; Deck 15 compressed map stream RLE descriptor $84 (extended run: bit 7 set, template index 4), followed by repeat count $03 at $FEF8.
 deck_map_stream_15_rle_desc_fef7
                     .byte $84, $03, $0b, $15, $05, $80, $08, $05
                     .byte $03, $15, $05, $80, $1a, $05, $95, $07
@@ -12275,7 +12316,7 @@ deck_object_list_3  .byte $3a, $06, $28, $7a, $06, $a8, $9a, $06 ; x-ref: $c813
                     .byte $a0, $56, $12, $28, $66, $12, $90, $3a
                     .byte $1e, $0a, $56, $1e, $a2, $72, $1e, $29
                     .byte $7a, $1e
-; Direction-mask byte (byte 2) of deck 3 object record 8 at $C8A6 (record bytes 0/1 are X/Y coordinates; this byte is $A8); bits select velocity candidates in select_robot_velocity_from_mask ($1CAD). The $0D19 x-ref is a screen-row split-table pairing artifact.
+; Direction-mask byte (byte 2) of deck 3 object record 8 at $C8A6 (record bytes 0/1 are X/Y coordinates; this byte is $A8); bits select velocity candidates in select_robot_velocity_from_mask ($1CAD).
 deck_object_list_3_rec8_dir_mask
                     .byte $a8, $9a, $1e, $82, $56, $2a, $0a, $72
                     .byte $2a, $82, $86, $2a, $48, $8e, $2a, $a0
@@ -12374,8 +12415,8 @@ data_CB0D           .byte $ff, $00, $ff, $48, $ef, $00, $ff, $00
                     .byte $ff, $00, $c8, $c8, $ff, $00, $88, $ff
                     .byte $ff, $00, $c8, $00, $c8, $c8, $ff, $00
                     .byte $ff, $00, $c8
-; Byte +$6B (value $C8) of the unreferenced 243-byte $CB0D-$CBFF pattern blob; purpose unknown. The $F107 x-ref is a split-table pairing artifact (deck 7 map pointer is $F778).
-data_CB0D_byte6B    .byte $c8, $ff, $c8, $ff, $c8, $ff, $ff, $4f
+; Byte +$6B (value $C8) in the unreferenced 243-byte $CB0D-$CBFF pattern blob; purpose unknown.
+                    .byte $c8, $ff, $c8, $ff, $c8, $ff, $ff, $4f
                     .byte $f0, $00, $60, $60, $f7, $ff, $ff, $e0
                     .byte $ff, $00, $ff, $00, $00, $00, $ff, $00
                     .byte $70, $00, $ff, $00, $ff, $00, $ff, $00
@@ -12430,16 +12471,18 @@ screen_layout_tail  .byte $00, $00, $ff, $18, $5b, $00, $00, $ff
 sound_driver_src                         ; x-ref: $1063, $1065
 .logical $0500
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-; Sound driver command dispatcher: executes command/state in zp_sound_command.
-; 0 = silence SID (via $0546), 2 = run sound engine update ($05A0, skipping
-; noise FX), 1 = noise FX handler ($054A), $11 = init engine with low
-; nibble 1 plus filter/volume from zp_volume_level ($051B/$0526), $12 = init engine
-; with low nibble 2 and voice-3 noise test tone ($0526). Other values rts.
+; Sound driver command dispatcher: executes the SoundCommand in zp_sound_command.
+; SoundCommand.SILENCE silences SID (via $0546); ENGINE_UPDATE runs the sound
+; engine update ($05A0, skipping noise FX); NOISE_FX runs the noise FX handler
+; ($054A); INIT_ENGINE_1 initializes engine state 1 plus filter/volume from
+; zp_volume_level ($051B/$0526); INIT_ENGINE_2 initializes engine state 2 with
+; the voice-3 noise test tone ($0526). Other values return immediately.
 ; 
-; Inputs:  zp_sound_command = sound command/state (0, 1, 2, $11, $12); zp_volume_level = volume
-; Outputs: SID registers/state modified by the selected handler; A/X/Y clobbered
+; Inputs:  zp_sound_command = SoundCommand; zp_volume_level = volume.
+; Outputs: SID registers/state modified by the selected handler; A/X/Y clobbered.
 ; Side Effects: Writes SID registers ($D400-$D418) via selected handlers;
-; $11 path writes $D418 = $80|zp_volume_level; $12 path writes $D418 = $8F
+;          INIT_ENGINE_1 writes $D418 = $80|zp_volume_level; INIT_ENGINE_2 writes
+;          $D418 = $8F.
 ; =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 sound_driver_entry  .block
                     lda zp_sound_command ; Read sound driver command/state zp_sound_command ; x-ref: $106b, $106d, $10e3, $115f, $1252, ...

@@ -24,12 +24,19 @@ Canonical build outputs:
 | `build/paradroid_4c00_50ff.bin` | External File include: 20 sprites at `$4C00-$50FF` |
 | `build/paradroid_5400_68ff.bin` | External File include: sprite bank at `$5400-$68FF` |
 | `build/paradroid_7000_7fff.bin` | External File include: both 2 KB charsets at `$7000-$7FFF` |
-| `build/paradroid_loader_c000.bin` | Relocated game loader (78 bytes, assembled for `$C000`) |
-| `build/paradroid_boot.prg` | BASIC `SYS 2064` stub that copies the loader to `$C000` |
-| `build/paradroid_unpacked.d64` | Bootable two-file disk: `PARADROID` (boot stub) + `GAME` (unpacked PRG) |
+| `build/krill_install_c64.bin` | Krill's Loader install code, 3,223 bytes (stripped of PRG header, for `$C060`) |
+| `build/krill_resident_c64.bin` | Krill's Loader resident `loadraw` code, 224 bytes (for `$CCF7`) |
+| `build/paradroid_loader_c000.bin` | Relocated stage-2 loader: wrapper + Krill install/resident, 3,543 bytes at `$C000-$CDD6` |
+| `build/paradroid_boot.prg` | BASIC `SYS 2064` stub (15 blocks, 3,800 bytes) that copies the stage-2 loader to `$C000` |
+| `build/paradroid_unpacked.d64` | Bootable two-file disk: `PARADROID` (boot stub, track 18) + `GAME` (unpacked PRG, track 19+, interleave 3) |
 | `reference/paradroid_golden_0801_B301.bin` | Immutable golden RAM image (`$0801-$B301`, 43,777 bytes) |
 
-Loader sources live in `loader/game_loader.asm` and `loader/boot_loader.asm`.
+Loader sources live in `loader/game_loader.asm` and `loader/boot_loader.asm`; the Krill
+configuration is `loader/krill/loaderconfig.inc`. Vendored sources are in
+`third_party/krill-loader/` (BSD-3-clause, **“Loader by Krill”**, Copyright 2022
+Gunnar Ruthenberg) and `third_party/cc1541/` (MIT, used to build the optimised D64).
+`make package` builds Krill with `ca65`/`ld65` and compiles cc1541 with `$CC` (default
+`cc`).
 
 Payload SHA-256 must equal
 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`.
@@ -41,24 +48,34 @@ R2000 `--verify` checks byte-identical roundtrip with 64tass and ca65.
 autostart loads directory entry 0, `PARADROID`):
 
 1. `PARADROID` is a BASIC program (line 10: `SYS 2064`) at `$0801`. Its machine-code
-   part copies a 78-byte loader payload to `$C000` and jumps there.
-2. The relocated loader calls KERNAL `SETLFS`/`SETNAM`/`LOAD` for `GAME` on device 8,
-   loading the unpacked PRG at `$0801-$B301` (KERNAL writes to RAM under BASIC ROM
-   for `$A000-$B301` while the default `$01=$37` mapping is active).
-3. It sets `$01=$37`, `SP=$F6`, `X=$00`, `Y=$53`, `A=$37`, `V=0`, `C=1`, `I=0`,
-   then `JMP $1000` — matching the golden entry registers/flags. The game's own
-   `game_entry` immediately switches `$01=$24`, clears zero page, and copies the
-   relocated overlays, overwriting the temporary loader at `$C000`.
+   part copies the 14-page (`$E00` bytes) stage-2 blob from `$0900` to `$C000` and
+   jumps there. This stage-1 PRG is loaded by stock KERNAL (15 blocks, on track 18).
+2. At `$C000`, the wrapper sets `$01=$37` and `$BA=8`, calls the embedded Krill
+   install routine at `$C060`, then calls Krill resident `loadraw` at `$CCF7` with a
+   zero-terminated `"GAME"` filename. The game PRG is fast-loaded into `$0801-$B301`
+   by Krill's 1541 loader (`loadraw`, raw/uncompressed API; no decompressor; configured
+   for 1541-compatible drives and PAL timing in `loader/krill/loaderconfig.inc`).
+3. It sets `$01=$37`, restores the exact golden flags (`N=0 V=0 B=0 D=0 I=0 Z=0 C=1`
+   via a `PLP` status shadow plus `CLI`), sets `SP=$F6`, `X=$00`, `Y=$53`, `A=$37`,
+   then `JMP $1000`. The game's own `game_entry` immediately switches `$01=$24`,
+   clears zero page, and copies the relocated overlays, overwriting the temporary
+   loader at `$C000`.
+
+The D64 is built with vendored cc1541: `PARADROID` starts at track 18 sector 2
+(interleave 10 for KERNAL), and `GAME` (173 blocks, interleave 3 for Krill's native
+raw loader) starts at track 19 sector 0. Krill's Loader requires the final directory
+block to start with `00 ff` and at least two directory entries; `tools/lint_project.py`
+checks both.
 
 Verified via VICE MCP with a clean hard reset + autostart: the `$1000` breakpoint shows
-RAM `$0801-$B301` byte-identical to the golden image and the same register/flag state;
-continuing reaches the title screen (`PARADROID — BY ANDREW BRAYBROOK`) and Briefing
-screen, and fire input advances into the game intro.
+RAM `$0801-$B301` byte-identical to the golden image and the exact golden register/flag
+state; continuing reaches the title screen (`PARADROID — BY ANDREW BRAYBROOK`), Briefing
+screen, and fire advances into the game intro.
 
-Note: `c1541 -write` in this VICE build maps lowercase command-line filenames to
-standard PETSCII uppercase (`$41-$5A`); uppercase input becomes shifted PETSCII names
-that KERNAL `LOAD"GAME"` will not match. `tools/build.sh` uses lowercase names for
-that reason.
+**Credit:** Loader by Krill (Krill's Loader Repository Version 194, Copyright 2022
+Gunnar Ruthenberg, BSD-3-clause; full license/attribution in
+`third_party/krill-loader/README`). Disk image tooling: cc1541 (MIT; see
+`third_party/cc1541/LICENSE.txt`).
 
 ## Runtime image layout
 
@@ -112,3 +129,5 @@ sprite assets, and `$7000-$7FFF` holds the console/gameplay charsets.
   matches golden byte-for-byte.
 - `bin/paradroid.d64` is the original disk image; the packed game is not modified.
 - Full workflow notes and next steps live in `AGENTS.md` and `PLAN.md`.
+- Build dependencies for packaging: `ca65`/`ld65`, `perl`, `make`, a C compiler
+  (`$CC`/`cc` for cc1541), `64tass`, and `regenerator2000`.

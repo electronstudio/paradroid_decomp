@@ -1,10 +1,11 @@
 ;=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 ;
-; Paradroid unpacked-build boot stub
+; Paradroid unpacked-build boot stub (stage 1)
 ;
-; A tiny BASIC program (line 10: SYS 2064) loads at $0801, copies the loader
-; payload from right after this stub to $C000, and jumps to it. The relocated
-; loader then loads the unpacked game over $0801-$B301 (including this stub).
+; A tiny BASIC program (line 10: SYS 2064) loads at $0801, copies the 14-page
+; stage-2 loader blob from $0900 to $C000, and jumps to $C000. The stage-2
+; loader (Krill's Loader wrapper) then fast-loads the unpacked game over
+; $0801-$B301 (including this stub).
 ;
 ; Assemble as a PRG:
 ;   64tass -C -o build/paradroid_boot.prg loader/boot_loader.asm
@@ -24,15 +25,34 @@ basic_end
         .byte 0, 0, 0          ; pad to $0810
 
 loader_boot
+        ; Copy 14 pages ($E00 bytes) from page-aligned $0900 to $C000.
+        ; Stage-2 blob is $DD7 bytes; trailing copied bytes are harmless free RAM.
+        lda #<$0900
+        sta src+1
+        lda #>$0900
+        sta src+2
+        lda #<$c000
+        sta dst+1
+        lda #>$c000
+        sta dst+2
+        ldy #14
+page_loop
         ldx #0
-copy_loop
-        lda loader_image,x
-        sta $c000,x
+byte_loop
+src     lda $0900,x
+dst     sta $c000,x
         inx
-        cpx #loader_image_end-loader_image
-        bne copy_loop
+        bne byte_loop
+        inc src+2
+        inc dst+2
+        dey
+        bne page_loop
         jmp $c000
 
+        .if * > $0900
+        .error "boot copy code overlaps loader image at $0900"
+        .endif
+        .fill $0900 - *, 0
 loader_image
         .binary "../build/paradroid_loader_c000.bin"
 loader_image_end

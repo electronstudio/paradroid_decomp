@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+third_party/krill-loader/loader/build/
+build/cc1541

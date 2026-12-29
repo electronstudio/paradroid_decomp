@@ -244,47 +244,62 @@ Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
   `build/paradroid.prg` payload remains byte-identical to golden
   (`9fa5ba19...3bba43c`); `regenerator2000 --verify` passes 64tass + ca65.
 
-### Step 6 — Runnable decrunched build (packaging) (COMPLETE)
+### Step 6 — Runnable decrunched build (packaging + Krill fastloader) (COMPLETE)
 
-Implemented and verified the runnable unpacked packaging:
+Implemented and verified the runnable unpacked packaging, then upgraded the game load
+from stock KERNAL `LOAD` to Krill's Loader v194:
 
-- `loader/game_loader.asm` assembles to `build/paradroid_loader_c000.bin` (78 bytes,
-  flat binary for `$C000`). It loads `GAME` from device 8 via KERNAL
-  `SETLFS`/`SETNAM`/`LOAD` with X/Y destination `$0801` (SA=0), then matches the
-  golden entry state (`$01=$37`, `A=$37`, `X=0`, `Y=$53`, `SP=$F6`, `V=0`, `C=1`,
-  `I=0`) and `JMP $1000`.
-- `loader/boot_loader.asm` builds `build/paradroid_boot.prg`: BASIC line 10
-  `SYS 2064` (`$0810`), a copy loop that relocates the 78-byte loader image to
-  `$C000`, then `JMP $C000`. The game load overwrites `$0801-$B301` including this
-  stub; the game's own `game_entry` later overwrites the temporary loader at
-  `$C000` when it copies `data_bank_C000_src` there.
-- `tools/build.sh package` (also part of `make check`) builds loader binary, boot PRG,
-  and the two-file D64 `build/paradroid_unpacked.d64` using `c1541`
-  (`PARADROID` boot program + `GAME` unpacked game PRG). Note: this VICE `c1541`
-  maps lowercase command-line names to standard PETSCII uppercase (`$41-$5A`);
-  uppercase input yields shifted PETSCII names that KERNAL `LOAD"GAME"` cannot match,
-  so the build passes lowercase names to `c1541`.
+- `loader/krill/loaderconfig.inc` + vendored `third_party/krill-loader/` (BSD-3-clause,
+  "Loader by Krill", Copyright 2022 Gunnar Ruthenberg): configured for 64 target,
+  `DECOMPRESSOR=NONE`, raw `LOAD_RAW_API=1`, `ONLY_1541_AND_COMPATIBLE=1`,
+  `NTSC_COMPATIBILITY=0` (PAL), all optional save/uninstall/fileexists/memdecomp/
+  loadto/endaddr/close APIs off. Builds at `INSTALL=$C060`, `RESIDENT=$CCF7`, `ZP=$E0`
+  into `build/krill_install_c64.bin` (3,223 bytes) and
+  `build/krill_resident_c64.bin` (224 bytes).
+- `loader/game_loader.asm` → `build/paradroid_loader_c000.bin` (3,543 bytes at
+  `$C000-$CDD6`): wrapper sets `$01=$37`, `$BA=8`, calls Krill install, then sets
+  `$BA=8` and calls resident `loadraw` with X/Y -> zero-terminated `"GAME"`, loading
+  `GAME` into `$0801-$B301`. Restores exact golden entry state using `LDA #$25; PHA;
+  PLP` for flags, `LDX #$F6; TXS`, `LDA #$37; LDX #0; LDY #$53`, `CLI`, `JMP $1000`
+  (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`, `N=0 V=0 B=0 D=0 I=0 Z=0 C=1`).
+- `loader/boot_loader.asm` → `build/paradroid_boot.prg` (3,800 bytes / 15 blocks):
+  BASIC line 10 `SYS 2064` at `$0801`; copy loop at `$0810` copies 14 pages from
+  `$0900` (embedded stage-2 blob) to `$C000`, `JMP $C000`. Loading `GAME` overwrites
+  `$0801-$B301` including this stub; `game_entry` later overwrites the temporary
+  loader at `$C000` via `data_bank_C000_src`.
+- `tools/build.sh package` builds Krill with ca65/ld65, compiles vendored
+  `third_party/cc1541/cc1541.c` (MIT) into `build/cc1541`, and builds the two-file D64
+  `build/paradroid_unpacked.d64`: `PARADROID` at track 18 sector 2 (15 blocks,
+  interleave 10 for stock KERNAL), `GAME` at track 19 sector 0 (173 blocks,
+  interleave 3 for Krill's native raw loader). Final directory block starts `00 ff`
+  and there are two directory entries (Krill requirements). cc1541 writes standard
+  PETSCII uppercase names.
 - VICE MCP verification (clean hard reset + autostart of the D64):
-  - breakpoint at `$1000` hit after KERNAL load; RAM `$0801-$B301` byte-identical to
-    golden (SHA-256 `9fa5ba19...3bba43c`);
-  - entry registers/flags match golden exactly: `PC=$1000 A=$37 X=$00 Y=$53 SP=$F6`,
-    `N=0 V=0 B=0 D=0 I=0 Z=0 C=1`;
-  - continuing reached the title screen (`PARADROID — BY ANDREW BRAYBROOK`) and the
-    Briefing screen; joystick fire started the game intro sequence.
-  - Use VICE `WarpMode=1` while testing to speed up the stock KERNAL load of 173
-    blocks (~22 s wall time at warp; much longer at 1x); restore `WarpMode=0` after.
-- `tools/lint_project.py` now also validates loader binary size/filename, boot stub
-  BASIC line + embedded loader, D64 format/directory names, and byte-exact extraction
-  of both D64 files (`PARADROID` == boot stub, `GAME` == `build/paradroid.prg`).
+  - breakpoint at `$1000`; RAM `$0801-$B301` byte-identical to golden
+    (SHA-256 `9fa5ba19...3bba43c`);
+  - entry registers/flags match golden exactly as above (B flag verified false via
+    PLP status shadow);
+  - continuing reached title screen (`PARADROID — BY ANDREW BRAYBROOK`) and Briefing
+    screen; joystick port 2 fire started the game intro (`Game on!`);
+  - stage 2 from `$C000` to `$1000` measured 8,673,217 PAL cycles (~8.8 s at 1×;
+    ~1.2 s Krill install + ~7.5 s `GAME` raw load), vs ~110 s stock KERNAL for the
+    173-block game; stage 1 boot PRG (15 blocks) still uses stock KERNAL.
+  - VICE restored afterward to golden snapshot `paradroid_post_decrunch_1000`
+    (original packed disk, `WarpMode=0`).
+- `tools/lint_project.py` validates immutable hashes, project invariants, Krill
+  config/licence/source presence, Krill binary sizes/addresses, boot stub size and
+  embedded blob, D64 layout/names/directory requirements, and byte-exact D64 file
+  extraction (`PARADROID`, `GAME`).
 
-### Step 7 — Final verification and handoff
+### Step 7 — Final verification and handoff (COMPLETE)
 
-- Confirm `regenerator2000 --verify` passes for both installed assemblers.
-- Confirm assembled payload SHA-256 == golden
+- `regenerator2000 --verify` passes for both installed assemblers (64tass and ca65).
+- Assembled payload SHA-256 == golden
   `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`.
-- Confirm runnable D64 loads/plays in VICE from clean reset.
-- Update `AGENTS.md` and `PLAN.md` with final build paths/commands/status.
-- Keep reference files and original packed project intact.
+- Runnable D64 loads/plays in VICE from clean reset; entry parity and title/Briefing/
+  fire intro verified with Krill fastloader active.
+- `AGENTS.md`, `PLAN.md`, and `README.md` updated with final build paths, commands,
+  Krill attribution/license, and status; original packed/reference files intact.
 
 ### Optional follow-up (non-blocking) — Characterize unknown data blobs
 
@@ -332,19 +347,11 @@ identified with confidence, keeping `make check` green.
 
 ## Open decisions / next action
 
-- **Next immediate action:** Step 7 — final verification and handoff:
-  confirm `make check` / `regenerator2000 --verify` green, golden SHA-256, and do a
-  final clean-reset boot check of `build/paradroid_unpacked.d64` in VICE; update
-  `AGENTS.md`/`PLAN.md` final status and keep immutable references untouched.
-- Step 6 completed the runnable unpacked two-file D64 build:
-  `loader/game_loader.asm` → `build/paradroid_loader_c000.bin`,
-  `loader/boot_loader.asm` → `build/paradroid_boot.prg`, and
-  `build/paradroid_unpacked.d64` (`PARADROID` + `GAME`) via `make package` /
-  `tools/build.sh package` (included in `make check`).
-- Handoff details for the new session (live services, helper client
-  `tools/r2000_client.py`, project stats, split-table pitfalls, build/package commands)
-  are in `AGENTS.md` section "Step 6 completion / Step 7 handoff".
-- Keep R2000 export single-file 64tass canonical unless multi-file structure later
-  required.
+- Steps 3–7 are complete; `make check` rebuilds/verifies/packages the runnable D64
+  with Krill's Loader and lint checks. Keep the R2000 export single-file 64tass
+  canonical unless multi-file structure later required.
+- Handoff details (live services, helper client `tools/r2000_client.py`, project
+  stats, split-table pitfalls, build/package commands, Krill fastloader notes) are in
+  `AGENTS.md` section "Step 6 completion + Krill fastloader / Step 7 handoff".
 - Optional non-blocking follow-up documented above: characterize unknown data blobs
   with VICE coverage/watchpoints after the runnable build is verified.

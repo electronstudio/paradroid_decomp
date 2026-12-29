@@ -23,6 +23,13 @@ BOOT_ASM = ROOT / "loader" / "boot_loader.asm"
 BUILD_LOADER_BIN = ROOT / "build" / "paradroid_loader_c000.bin"
 BUILD_BOOT_PRG = ROOT / "build" / "paradroid_boot.prg"
 BUILD_D64 = ROOT / "build" / "paradroid_unpacked.d64"
+BUILD_KRILL_INSTALL = ROOT / "build" / "krill_install_c64.bin"
+BUILD_KRILL_RESIDENT = ROOT / "build" / "krill_resident_c64.bin"
+KRILL_CFG = ROOT / "loader" / "krill" / "loaderconfig.inc"
+KRILL_LICENSE = ROOT / "third_party" / "krill-loader" / "README"
+KRILL_SOURCE_NOTE = ROOT / "third_party" / "krill-loader" / "SOURCE.md"
+CC1541_SRC = ROOT / "third_party" / "cc1541" / "cc1541.c"
+CC1541_LICENSE = ROOT / "third_party" / "cc1541" / "LICENSE.txt"
 
 PACKED_PROJECT_SHA256 = "053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601"
 GOLDEN_SHA256 = "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
@@ -140,10 +147,30 @@ def main() -> int:
     print("Paradroid project/build lint")
     print(f"Root: {ROOT}")
 
-    for path in (PACKED_PROJECT, UNPACKED_PROJECT, GOLDEN, LOADER_ASM, BOOT_ASM):
+    for path in (PACKED_PROJECT, UNPACKED_PROJECT, GOLDEN, LOADER_ASM, BOOT_ASM,
+                 KRILL_CFG, KRILL_LICENSE, KRILL_SOURCE_NOTE,
+                 CC1541_SRC, CC1541_LICENSE):
         check(path.exists(), f"required file exists: {path.relative_to(ROOT)}")
     if errors:
         return 1
+
+    krill_readme = KRILL_LICENSE.read_text(errors="ignore")
+    check("Loader by Krill" in krill_readme
+          and "Copyright 2022 Gunnar Ruthenberg" in krill_readme
+          and "Redistribution and use in source and binary forms" in krill_readme,
+          "Krill's Loader README/license retained (attribution + BSD terms)")
+    krill_cfg = KRILL_CFG.read_text()
+    check(re.search(r"DECOMPRESSOR\s*=\s*DECOMPRESSORS::NONE\b", krill_cfg) is not None,
+          "Krill config: no decompressor")
+    for symbol, value in (
+        ("LOAD_COMPD_API", "0"),
+        ("LOAD_RAW_API", "1"),
+        ("ONLY_1541_AND_COMPATIBLE", "1"),
+        ("NTSC_COMPATIBILITY", "0"),
+    ):
+        check(re.search(rf"^\.define\s+{symbol}\s+{value}\b", krill_cfg, re.MULTILINE)
+              is not None,
+              f"Krill config: {symbol}={value}")
 
     check(
         sha256_file(PACKED_PROJECT) == PACKED_PROJECT_SHA256,
@@ -255,27 +282,50 @@ def main() -> int:
     else:
         print("  SKIP  build/paradroid.prg not present (run tools/build.sh)")
 
+    krill_install = krill_resident = None
+    if BUILD_KRILL_INSTALL.exists() and BUILD_KRILL_RESIDENT.exists():
+        krill_install = BUILD_KRILL_INSTALL.read_bytes()
+        krill_resident = BUILD_KRILL_RESIDENT.read_bytes()
+        check(len(krill_install) == 3223,
+              f"Krill install binary is 3223 bytes (got {len(krill_install)})")
+        check(len(krill_resident) == 224,
+              f"Krill resident loadraw binary is 224 bytes (got {len(krill_resident)})")
+    else:
+        print("  SKIP  Krill loader binaries not present (run tools/build.sh package)")
+
     loader = None
     if BUILD_LOADER_BIN.exists():
         loader = BUILD_LOADER_BIN.read_bytes()
-        check(0 < len(loader) < 256,
-              f"loader flat binary fits 8-bit copy loop ({len(loader)} bytes at $C000)")
-        check(b"GAME" in loader, "loader includes GAME filename")
+        check(len(loader) == 0xDD7,
+              f"stage2 loader blob is 0xDD7 bytes at $C000-$CDD6 (got {len(loader)})")
+        check(b"GAME" in loader[:0x60], "stage2 wrapper includes GAME filename")
+        if krill_install is not None and krill_resident is not None:
+            install_off = 0xC060 - 0xC000
+            resident_off = 0xCCF7 - 0xC000
+            check(loader[install_off : install_off + len(krill_install)] == krill_install,
+                  "stage2 embeds Krill install at $C060")
+            check(loader[resident_off : resident_off + len(krill_resident)] == krill_resident,
+                  "stage2 embeds Krill resident loadraw at $CCF7")
+            check(resident_off + len(krill_resident) == len(loader),
+                  "stage2 ends exactly at Krill resident end ($CDD6)")
     else:
         print("  SKIP  build/paradroid_loader_c000.bin not present (run tools/build.sh package)")
 
+    boot_data = None
     if BUILD_BOOT_PRG.exists():
-        boot = BUILD_BOOT_PRG.read_bytes()
-        check(boot[:2] == b"\x01\x08" and len(boot) > 2,
+        boot_data = BUILD_BOOT_PRG.read_bytes()
+        check(boot_data[:2] == b"\x01\x08" and len(boot_data) > 2,
               "boot stub PRG has $0801 load header")
-        check(boot[2:12] == b"\x0b\x08\x0a\x00\x9e2064\x00",
+        check(boot_data[2:12] == b"\x0b\x08\x0a\x00\x9e2064\x00",
               "boot stub BASIC line 10 is SYS 2064 (@ $0810)")
         if loader is not None:
-            # $0801-$081F = BASIC stub + copy loop; loader image starts @ $0820.
-            check(len(boot) == 2 + 0x1F + len(loader),
-                  f"boot stub length = 2-byte header + $0801-$081F + loader ({len(loader)} bytes)")
-            check(boot[2 + 0x1F :] == loader,
-                  "boot stub embeds exact $C000 loader image")
+            # $0801-$08FF = BASIC stub + page copy loop; loader image starts @ $0900.
+            check(len(boot_data) == 2 + 0xFF + len(loader),
+                  f"boot stub length = 2-byte header + $0801-$08FF + loader ({len(loader)} bytes; 15 blocks)")
+            check(len(boot_data) == 3800,
+                  f"boot stub PRG is 3800 bytes / 15 blocks (got {len(boot_data)})")
+            check(boot_data[2 + 0xFF :] == loader,
+                  "boot stub embeds exact $C000 stage2 loader image at $0900")
     else:
         print("  SKIP  build/paradroid_boot.prg not present (run tools/build.sh package)")
 
@@ -289,14 +339,25 @@ def main() -> int:
               f"D64 directory files = {[e['name'] for e in entries]}")
         check(all((e["type"] & 0x07) == 0x02 for e in entries),
               "D64 files are closed PRG entries")
+        # Krill's Loader expects the final directory block to start with 00 ff.
+        check(d64_sector(d64, 18, 1)[:2] == b"\x00\xff",
+              "D64 final directory block starts with 00 ff (Krill requirement)")
         if len(entries) >= 2:
-            boot_data = BUILD_BOOT_PRG.read_bytes() if BUILD_BOOT_PRG.exists() else None
+            # cc1541 layout: boot file on track 18, GAME starts track 19.
+            check(entries[0]["track"] == 18 and entries[0]["sector"] == 2,
+                  f"D64 PARADROID starts on track 18 sector 2 ({entries[0]['track']}:{entries[0]['sector']})")
+            check(entries[1]["track"] == 19 and entries[1]["sector"] == 0,
+                  f"D64 GAME starts on track 19 sector 0 ({entries[1]['track']}:{entries[1]['sector']})")
             if boot_data is not None:
                 check(d64_extract(d64, entries[0]["track"], entries[0]["sector"]) == boot_data,
                       "D64 PARADROID file matches boot stub PRG")
+                check(entries[0]["blocks"] == 15,
+                      f"D64 PARADROID block count = 15 (got {entries[0]['blocks']})")
             expected_game = BUILD_PRG.read_bytes() if BUILD_PRG.exists() else b"\x01\x08" + golden
             check(d64_extract(d64, entries[1]["track"], entries[1]["sector"]) == expected_game,
                   "D64 GAME file matches build/paradroid.prg (golden payload)")
+            check(entries[1]["blocks"] == 173,
+                  f"D64 GAME block count = 173 (got {entries[1]['blocks']})")
     else:
         print("  SKIP  build/paradroid_unpacked.d64 not present (run tools/build.sh package)")
 

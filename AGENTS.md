@@ -43,15 +43,22 @@ Current state as of 2026-12-29:
   parity and golden SHA-256 still hold. 25 routines remain unscoped because other
   routines reference labels inside them (R2000's 64tass/ca65 scope export cannot keep
   those cross-scope refs assembling).
-- **Step 6 (runnable unpacked packaging) is complete:** `loader/game_loader.asm`
-  (`$C000`, 78 bytes) + `loader/boot_loader.asm` (BASIC `SYS 2064` stub) are built
-  into `build/paradroid_loader_c000.bin`, `build/paradroid_boot.prg`, and the
-  bootable two-file D64 `build/paradroid_unpacked.d64` (`PARADROID` boot stub +
-  `GAME` unpacked game PRG). `make package` builds them and `make check` includes
-  packaging + lint validation. Verified in VICE from clean reset: `$1000` entry RAM
-  `$0801-$B301` matches golden byte-for-byte, entry registers/flags match golden
-  (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`, `I=0 C=1 V=0 N=Z=D=B=0`), title/Briefing screens
-  render, and fire starts the game intro.
+- **Step 6 (runnable unpacked packaging) is complete, with Krill fastloader:**
+  `loader/game_loader.asm` (`$C000`, 3,543 bytes) embeds Krill's Loader v194
+  install/resident (`$C060`/`$CCF7`) and `loader/boot_loader.asm` (BASIC `SYS 2064`
+  stub, 15 blocks / 3,800 bytes) copies the stage-2 blob to `$C000` and jumps there.
+  Krill `loadraw` fast-loads `GAME` into `$0801-$B301` from the 1541-compatible
+  raw-load config in `loader/krill/loaderconfig.inc` (no decompressor, PAL timing).
+  `make package` builds Krill via ca65/ld65, compiles vendored cc1541, and builds
+  `build/paradroid_unpacked.d64` (`PARADROID` track 18 + `GAME` track 19+, interleave
+  3; final dir block `00 ff`). `make check` includes packaging + lint validation.
+  Verified in VICE from clean reset: `$1000` entry RAM `$0801-$B301` matches golden
+  byte-for-byte, entry registers/flags match golden (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`,
+  `I=0 C=1 V=0 N=Z=D=B=0`), title/Briefing screens render, and fire starts game intro.
+  Stage 2 takes ~8.8 s at 1× PAL (~1.2 s install + ~7.5 s `GAME` raw load), versus
+  ~110 s for stock KERNAL loading `GAME`; boot PRG stage 1 is still stock KERNAL
+  (15 blocks). Vendored sources/licences: `third_party/krill-loader/` (BSD-3-clause,
+  "Loader by Krill") and `third_party/cc1541/` (MIT).
 - Remaining work: Step 7 final verification/handoff. Optional non-blocking follow-up:
   characterize the remaining unknown data blobs (`gfx_0F0B`, `gfx_3EF4`,
   `overlay_data_e75d`, `data_C60D`, `$CB0D-$CBFF`) with VICE coverage/watchpoints
@@ -93,12 +100,15 @@ Current state as of 2026-12-29:
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
 | `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
-| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → package loader/D64 → R2000 `--verify` → lint (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `clean`. |
-| `loader/game_loader.asm` | Relocated `$C000` loader (KERNAL LOAD `GAME` to `$0801-$B301`, match golden entry state, `JMP $1000`); assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (78 bytes). |
-| `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801`; copies loader image to `$C000` and jumps there. |
-| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, minimum annotation/comment counts, stale names/artifacts, split-table midpoint guards, build payload/includes, loader/boot PRG, D64 directory/file byte parity). |
-| `README.md` | Concise source map, runtime/region layout, conventions, build/verify/package quick start. |
-| `.gitignore` | Ignores Python `__pycache__/` and `*.pyc`. |
+| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → build Krill/cc1541 → package loader/D64 → R2000 `--verify` → lint (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `clean`. |
+| `loader/game_loader.asm` | Relocated `$C000` stage-2 wrapper: Krill install `$C060` + resident `loadraw` `$CCF7`, loads `GAME` to `$0801-$B301`, restores exact golden entry flags (`PLP` status `$25`, final `CLI`) and registers; assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (3,543 bytes, `$C000-$CDD6`). |
+| `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801` (15 blocks, 3,800 bytes); copies 14 pages from `$0900` to `$C000` and jumps there. |
+| `loader/krill/loaderconfig.inc` | Krill's Loader v194 config: 64 target, raw `loadraw` only, no decompressor, 1541-compatible drives only, no NTSC compatibility, small host APIs disabled. |
+| `third_party/krill-loader/` | Vendored Krill's Loader v194 source/headers/shared files + full `README` (BSD-3-clause, "Loader by Krill", Copyright 2022 Gunnar Ruthenberg) and `SOURCE.md`. |
+| `third_party/cc1541/` | Vendored cc1541 source/licence (MIT) used to create optimized D64 layout; `SOURCE.md` notes origin. |
+| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, minimum annotation/comment counts, stale names/artifacts, split-table midpoint guards, build payload/includes, Krill config/licence, loader/Krill binary sizes/embeddings, boot PRG, D64 layout/directory/file byte parity). |
+| `README.md` | Concise source map, runtime/region layout, conventions, Krill/cc1541 credit, build/verify/package quick start. |
+| `.gitignore` | Ignores Python `__pycache__/`, `*.pyc`, Krill build dir, `build/cc1541`. |
 | `reference/paradroid_golden_0801_B301.bin` | Golden VICE RAM dump `$0801–$B301`; 43,777 bytes; SHA-256 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`. |
 | `reference/paradroid_golden_zero_page_stack.bin` | `$0000–$01FF` (512 bytes) at first `$1000` execution. |
 | `reference/paradroid_golden_metadata.json` | Capture metadata, entry registers, snapshot info, machine config, sentinels. |
@@ -114,7 +124,8 @@ Current state as of 2026-12-29:
 Tool availability verified at handoff:
 
 - Installed: `regenerator2000` `/usr/bin/regenerator2000` (v1.0.0-rc2), `64tass`,
-  `cl65`/`ca65`/`ld65` (cc65), `x64sc`/`x64`, `c1541`, `cartconv`, `python3`.
+  `cl65`/`ca65`/`ld65` (cc65), `x64sc`/`x64`, `c1541`, `cartconv`, `python3`,
+  `gcc`/`cc`, `make`, `perl`.
 - Not installed: `acme`. Java/KickAssembler not needed.
 - R2000 project default assembler setting is **64tass** (`Tass64`).
 
@@ -547,13 +558,14 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
   auto blocks/symbols from R2000 unpack pass, no BASIC stub (first bytes are game data).
   Phase 1A BASIC decoding does not apply; full routine/symbol/block analysis still does.
 
-## Step 6 completion / Step 7 handoff (next session starts here)
+## Step 6 completion + Krill fastloader / Step 7 handoff
 
-Steps 3–6 are complete: full R2000 analysis, 64tass roundtrip baseline, source
-structuring/readability, and the runnable unpacked loader/packaging build.
-`bin/paradroid_unpacked.regen2000proj` remains the source of truth. The next session
-should perform **Step 7 — Final verification and handoff** from `PLAN.md`. Do not
-re-run the unpacker or touch the packed/original reference files.
+Steps 3–7 are complete: full R2000 analysis, 64tass roundtrip baseline, source
+structuring/readability, runnable unpacked loader/packaging, and the Krill's Loader
+fast-disk-loader integration with VICE verification. `bin/paradroid_unpacked.regen2000proj`
+remains the source of truth. Do not re-run the unpacker or touch the
+packed/original reference files. Optional non-blocking follow-up remains the unknown
+data-blob characterization noted in `PLAN.md`.
 
 ### Current live state at handoff
 
@@ -565,14 +577,15 @@ re-run the unpacker or touch the packed/original reference files.
   python3 tools/r2000_client.py --port 3001 call r2000_save_project '{}'
   ```
 - VICE is running as `x64sc -binarymonitor -mcpserver bin/paradroid.d64`
-  (binary monitor `6502`, MCP `6520`) and has been restored to the golden snapshot
-  `paradroid_post_decrunch_1000` (PC `$1000`, original packed disk attached,
-  `WarpMode=0`). To test the unpacked D64 use
+  (binary monitor `6502`, MCP `6520`). At handoff it has been restored to the golden
+  snapshot `paradroid_post_decrunch_1000` (PC `$1000`, original packed disk attached,
+  `WarpMode=0`, no checkpoints). To test the unpacked D64 use
+  `vice_machine_reset({"mode":"hard","run_after":false})` +
   `vice_autostart({path:"build/paradroid_unpacked.d64", run:true})`; set
-  `vice_machine_config_set({"resources":{"WarpMode":1}})` during load tests to avoid
-  the ~22 s stock-KERNAL 173-block load (~minutes at 1x), then restore `WarpMode=0`.
+  `vice_machine_config_set({"resources":{"WarpMode":1}})` during load tests for
+  faster wall-clock testing (stage 2 is ~8.8 s at 1× PAL), then restore `WarpMode=0`.
   Use `vice_snapshot_load({name:"paradroid_post_decrunch_1000"})` to return to the
-  golden state afterward.
+  golden state afterward (snapshot includes original disk state).
 - Port `3000` TUI is not running; it was not needed for the headless workflow.
 - If the server must be restarted:
   ```bash
@@ -584,9 +597,11 @@ re-run the unpacker or touch the packed/original reference files.
   external include binaries `paradroid_4c00_50ff.bin`, `paradroid_5400_68ff.bin`,
   `paradroid_7000_7fff.bin`, `build/paradroid.prg` (43,779 bytes incl. load header,
   SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`),
-  `build/paradroid_loader_c000.bin` (78 bytes), `build/paradroid_boot.prg`
-  (109 bytes incl. load header), and `build/paradroid_unpacked.d64` (174,848 bytes,
-  two-file disk `PARADROID` + `GAME`).
+  `build/krill_install_c64.bin` (3,223 bytes), `build/krill_resident_c64.bin`
+  (224 bytes), `build/paradroid_loader_c000.bin` (3,543 bytes at `$C000-$CDD6`),
+  `build/paradroid_boot.prg` (3,800 bytes / 15 blocks incl. load header), and
+  `build/paradroid_unpacked.d64` (174,848 bytes, two-file disk `PARADROID` +
+  `GAME`). `build/cc1541` is a rebuilt helper binary (ignored by git).
   Regenerate/verify/package everything with:
   ```bash
   make check          # or: tools/build.sh check
@@ -596,27 +611,44 @@ re-run the unpacker or touch the packed/original reference files.
   `verify`, `lint`, `clean`. `--verify` passes byte-identically for both installed
   assemblers (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
 
-### Step 6 packaging notes / verification record
+### Krill fastloader packaging notes / verification record
 
 - `loader/game_loader.asm` → `build/paradroid_loader_c000.bin` (`64tass -C -b`):
-  `SETLFS` (LFN 1, device 8, SA=0), `SETNAM "GAME"`, `LOAD` with X/Y=`$0801` (SA=0
-  uses X/Y destination, *not* file header), then `$01=$37`, `SP=$F6`, `X=0`, `Y=$53`,
-  `A=$37`, `CLV`, `SEC`, `CLI`, `JMP $1000`. KERNAL LOAD writes to RAM under BASIC ROM
-  for `$A000-$B301` with default `$01=$37`; no banking/staged load needed.
+  wrapper at `$C000` sets `$01=$37`, `$BA=8`, calls Krill install at `$C060`, then
+  sets `$BA=8` and calls resident `loadraw` at `$CCF7` with X/Y -> zero-terminated
+  `"GAME"`. Krill's raw loader loads the game PRG into `$0801-$B301`. Wrapper then
+  sets `$01=$37`, builds exact P via `LDA #$25; PHA; PLP` (C=1,I=1,B/D/V/N/Z=0),
+  `LDX #$F6; TXS`, `LDA #$37; LDX #0; LDY #$53`, `CLI`, `JMP $1000`. Result:
+  `PC=$1000 A=$37 X=0 Y=$53 SP=$F6` and `N=0 V=0 B=0 D=0 I=0 Z=0 C=1` exactly.
+- Krill config `loader/krill/loaderconfig.inc`: `DECOMPRESSOR=NONE`,
+  `LOAD_COMPD_API=0`, `LOAD_RAW_API=1`, `ONLY_1541_AND_COMPATIBLE=1`,
+  `NTSC_COMPATIBILITY=0` (PAL), all optional save/uninstall/fileexists/memdecomp/
+  loadto/endaddr/close APIs disabled, `INSTALL=$C060`, `RESIDENT=$CCF7`, `ZP=$E0`.
+  Build outputs `build/krill_install_c64.bin` (3,223 bytes) and
+  `build/krill_resident_c64.bin` (224 bytes); full upstream README/licence and
+  source vendored under `third_party/krill-loader/`.
 - `loader/boot_loader.asm` → `build/paradroid_boot.prg`: BASIC line 10 `SYS 2064`
-  at `$0801`, copy loop at `$0810` copies embedded loader image (starting `$0820`)
-  to `$C000`, `JMP $C000`. Loading `GAME` overwrites `$0801-$B301` including stub;
-  `game_entry` later overwrites loader at `$C000` via `data_bank_C000_src` copy.
-- D64 built by `c1541` via `tools/build.sh package`; **c1541 filename quirk:** this
-  VICE build maps lowercase command-line names to standard PETSCII uppercase
-  (`$41-$5A`), while uppercase input yields shifted PETSCII (`$C1-$DA`) names that
-  KERNAL `LOAD"GAME"` does not match. Use lowercase names (and lowercase disk name)
-  in the c1541 command; lint checks the raw directory bytes.
-- Verified via VICE MCP (clean hard reset + autostart D64, `WarpMode=1`):
+  at `$0801`, copy loop at `$0810` copies 14 pages from `$0900` (embedded stage-2
+  loader image) to `$C000`, `JMP $C000`. Loading `GAME` overwrites `$0801-$B301`
+  including stub; `game_entry` later overwrites the loader at `$C000` via
+  `data_bank_C000_src` copy. Stage-1 boot PRG is 15 blocks loaded by stock KERNAL.
+- D64 built by vendored `third_party/cc1541/cc1541.c` (MIT) via
+  `tools/build.sh package`: disk name `PARADROID UNPK`/ID `01`, files `PARADROID`
+  at track 18 sector 2 (15 blocks, interleave 10) and `GAME` at track 19 sector 0
+  (173 blocks, interleave 3 for Krill's native raw loader). Final directory block
+  starts `00 ff` and there are 2 directory entries (both Krill requirements).
+  `build.sh` compiles cc1541 to `build/cc1541` with `$CC` (default `cc`).
+- Timing measured in VICE PAL: stage 2 from `$C000` to `$1000` = 8,673,217 cycles
+  (~8.8 s at 1×; ~1.2 s install + ~7.5 s `GAME` load); stage-1 stock-KERNAL boot PRG
+  was ~3 s wall with VICE autostart warp and is the remaining slow portion on real
+  hardware (15 blocks). Stock KERNAL loading the 173-block `GAME` previously took
+  ~110 s at 1×.
+- Verified via VICE MCP (clean hard reset + autostart of `build/paradroid_unpacked.d64`):
   breakpoint `$1000` entry RAM `$0801-$B301` == golden byte-for-byte (SHA-256
-  `9fa5ba19...3bba43c`), registers `PC=$1000 A=$37 X=0 Y=$53 SP=$F6` and flags
-  `N=0 V=0 B=0 D=0 I=0 Z=0 C=1` match golden; continuing reaches title screen
-  `PARADROID — BY ANDREW BRAYBROOK` and Briefing; fire input starts game intro.
+  `9fa5ba19...3bba43c`), registers/flags exact as above; continuing reaches title
+  screen `PARADROID — BY ANDREW BRAYBROOK` and Briefing screen; joystick port 2 fire
+  started the game intro (`Game on!`). VICE restored afterward to golden snapshot
+  `paradroid_post_decrunch_1000` with original packed disk and `WarpMode=0`.
 
 ### Project stats / structure to work from
 
@@ -690,11 +722,15 @@ curl -sS -X POST http://127.0.0.1:6520/mcp \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vice_ping","arguments":{}}}'
 
-# Rebuild/verify/package everything (loader + D64 included in lint)
+# Rebuild/verify/package everything (Krill + loader + D64 included in lint)
 make check
 
-# Inspect packaged D64 directory (c1541 display/raw bytes verified by lint)
+# Inspect packaged D64 directory (c1541/cc1541 display/raw bytes verified by lint)
 c1541 -attach build/paradroid_unpacked.d64 -list
+# or: build/cc1541 build/paradroid_unpacked.d64
+
+# Verify vendored cc1541 compiles standalone
+${CC:-cc} -std=c99 -O2 -o build/cc1541 third_party/cc1541/cc1541.c
 ```
 
 See `PLAN.md` for the intended next steps and acceptance criteria.

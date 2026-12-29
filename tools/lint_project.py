@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-PACKED_PROJECT = ROOT / "bin" / "paradroid.regen2000proj"
-UNPACKED_PROJECT = ROOT / "bin" / "paradroid_unpacked.regen2000proj"
+PACKED_PROJECT = ROOT / "paradroid.regen2000proj"
+UNPACKED_PROJECT = ROOT / "paradroid_unpacked.regen2000proj"
 GOLDEN = ROOT / "reference" / "paradroid_golden_0801_B301.bin"
 BUILD_ASM = ROOT / "build" / "paradroid.asm"
 BUILD_PRG = ROOT / "build" / "paradroid.prg"

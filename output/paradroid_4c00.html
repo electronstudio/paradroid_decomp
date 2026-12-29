@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Regenerator 2000 Disassembly</title>
+<style>
+:root {
+  --bg-color: #ffffff;
+  --text-color: #24292f;
+  --address-color: #57606a;
+  --bytes-color: #6e7781;
+  --mnemonic-color: #cf222e;
+  --operand-color: #0550ae;
+  --comment-color: #6e7781;
+  --label-color: #953800;
+  --link-color: #0969da;
+  --mid-label-color: #8250df;
+  --highlight-bg: rgba(84, 174, 255, 0.3);
+  --highlight-border: #0969da;
+}
+[data-theme="dark"] {
+  --bg-color: #0d1117;
+  --text-color: #c9d1d9;
+  --address-color: #8b949e;
+  --bytes-color: #6e7681;
+  --mnemonic-color: #ff7b72;
+  --operand-color: #79c0ff;
+  --comment-color: #8b949e;
+  --label-color: #ffa657;
+  --link-color: #58a6ff;
+  --mid-label-color: #d2a8ff;
+  --highlight-bg: rgba(56, 139, 253, 0.15);
+  --highlight-border: #1f6feb;
+}
+body { font-family: ui-monospace, SFMono-Regular, 'SF Pro Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 1.45; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; }
+table { border-collapse: collapse; width: 100%; max-width: 1200px; margin: 0 auto; }
+td { padding: 0px 8px; line-height: 1.4; vertical-align: top; white-space: pre; }
+a { color: var(--link-color); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.ad { color: var(--address-color); text-align: left; }
+.ad a { color: inherit; }
+.by { color: var(--bytes-color); text-align: left; }
+.mn { color: var(--mnemonic-color); text-align: left; }
+.op { color: var(--operand-color); text-align: left; }
+.cm { color: var(--comment-color); }
+.lb { color: var(--label-color); font-weight: bold; }
+.ml { color: var(--mid-label-color); }
+.sr { height: 15px; }
+.cc { display: flex; align-items: top; padding: 0 !important; }
+.cc .il { width: 20ch; flex-shrink: 0; color: var(--label-color); font-weight: bold; }
+.cc .mn { min-width: 6ch; flex-shrink: 0; }
+.cc > .mn:first-child { padding-left: 20ch; }
+.cc .op { min-width: 15ch; flex-shrink: 0; padding-left: 1ch; }
+.cc .cm { padding: 0 8px; margin-left: 4ch; }
+.cc.as { padding: 0 8px !important; }
+.cc.as .lb { min-width: 40ch; flex-shrink: 0; }
+.cc.bh .cm { margin-left: 0ch; padding: 0; }
+.mld { display: inline-block; min-width: 60ch; }
+tr:target td { background-color: var(--highlight-bg); }
+tr:target td:first-child { border-left: 3px solid var(--highlight-border); }
+#theme-toggle { position: fixed; top: 20px; right: 20px; padding: 8px 16px; background-color: var(--text-color); color: var(--bg-color); border: 1px solid var(--text-color); cursor: pointer; font-family: inherit; font-weight: bold; }
+</style>
+</head>
+<body>
+<button id="theme-toggle">Toggle Theme</button>
+<table>
+<tr><td colspan="2"></td><td colspan="3" class="cc bh"><span class="cm">; C64 sprite graphics (20 x 64-byte sprites, $4C00-$50FF); data only, no static CPU references.</span></td></tr>
+<tr id="L4C00"><td class="ad"><a href="#L4C00">$4C00</a></td><td></td><td colspan="3" class="cc"><span class="il">sprite_bank_4C00</span><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C08</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C10</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$cf, $00, $07, $ff, $c0, $01, $f3, $80</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C18</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C20</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $01</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C28</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$e7, $00, $07, $ff, $c0, $03, $9f, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C30</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C38</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C40</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $60, $00, $00, $70</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C48</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $7c, $00, $00, $3e, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C50</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$1e, $00, $00, $1e, $00, $30, $0f, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C58</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$38, $07, $c0, $3c, $03, $e0, $1e, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C60</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$f0, $1f, $00, $70, $0f, $80, $78, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C68</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$80, $38, $01, $c0, $0c, $00, $e0, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C70</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $f8, $00, $00, $7c, $00, $00, $3e</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C78</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $07, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C80</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C88</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C90</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$40, $00, $00, $19, $00, $00, $7c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4C98</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $78, $00, $00, $38, $00, $00, $0d</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CA0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $20, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CA8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CB0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CB8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CC0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CC8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $20, $00, $00, $20, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CD0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0c, $80, $00, $9c, $00, $00, $7e, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CD8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $fe, $00, $00, $7c, $80, $00, $2c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CE0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $06, $00, $00, $40, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CE8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CF0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4CF8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D00</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $40, $00, $00, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D08</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $40, $20, $00, $0a, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D10</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$1c, $00, $02, $7e, $00, $00, $7e, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D18</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $ff, $00, $00, $7e, $00, $00, $38</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D20</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$20, $00, $67, $00, $00, $01, $80, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D28</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $01, $80, $00, $03, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D30</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D38</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D40</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $00, $00, $01, $00, $08, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D48</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$80, $00, $06, $00, $00, $0c, $00, $20</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D50</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$10, $00, $00, $4c, $00, $00, $6e, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D58</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $ba, $00, $00, $6c, $00, $00, $30</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D60</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$04, $00, $01, $00, $01, $00, $c0, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D68</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $60, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D70</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $02, $00, $00, $04, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D78</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $08, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D80</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$01, $00, $40, $00, $02, $00, $00, $06</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D88</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $04, $00, $00, $01, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D90</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$10, $00, $00, $48, $00, $00, $64, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4D98</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$08, $1a, $00, $00, $64, $00, $00, $30</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DA0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$01, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DA8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$04, $00, $04, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DB0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $18, $00, $00, $04, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DB8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $04, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DC0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $02, $00, $00, $04, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DC8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$20, $00, $00, $00, $00, $08, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DD0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $40, $00, $00, $24, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DD8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $10, $00, $40, $44, $00, $00, $10</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DE0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DE8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $01, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DF0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $10, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4DF8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$01, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E00</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E08</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $04, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E10</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $82, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E18</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $10, $00, $00, $00, $00, $00, $02</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E20</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E28</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E30</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E38</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$80, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E40</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E48</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $f0, $00, $03, $ac, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E50</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$eb, $00, $03, $9a, $c0, $0e, $aa, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E58</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $9b, $00, $0e, $6b, $00, $0e, $9c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E60</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $03, $ab, $00, $03, $ac, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E68</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$f0, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E70</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E78</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E80</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $c0, $00, $0f, $b0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E88</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $0e, $bf, $00, $0e, $aa, $c0, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E90</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$aa, $b0, $0e, $9a, $f0, $0e, $a6, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4E98</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0e, $6a, $b0, $3a, $a6, $c0, $3a, $aa</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EA0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$c0, $0e, $99, $b0, $03, $aa, $b0, $0e</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EA8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$bb, $c0, $0e, $cc, $00, $03, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EB0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EB8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EC0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0f, $00, $30, $3a, $c0, $ec, $39, $b3</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EC8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$b0, $3a, $be, $ac, $3e, $aa, $6c, $0f</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4ED0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$9a, $ac, $0e, $aa, $f0, $0e, $a6, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4ED8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0e, $69, $b0, $fa, $aa, $c0, $ea, $66</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EE0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$f0, $3e, $aa, $ac, $03, $6a, $ab, $3e</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EE8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$bb, $eb, $2a, $cc, $ec, $e6, $c0, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EF0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$eb, $00, $00, $3c, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4EF8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F00</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3f, $00, $3c, $ea, $c0, $ef, $e9, $b3</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F08</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$ab, $e6, $bf, $6f, $3a, $fb, $ac, $3f</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F10</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$fa, $ec, $03, $aa, $f0, $0e, $9a, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F18</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0d, $a9, $b0, $0e, $aa, $c0, $3a, $9a</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F20</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$f0, $0e, $a6, $b0, $03, $6a, $ac, $0e</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F28</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$ea, $6c, $3a, $be, $9c, $ea, $b3, $ab</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F30</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$e6, $b0, $db, $ea, $c0, $eb, $3b, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F38</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $0c, $00, $0c, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F40</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $00, $3c, $fb, $30, $ef, $ea, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F48</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$eb, $3a, $bc, $ec, $0e, $ff, $bc, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F50</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$fb, $c0, $03, $aa, $f0, $0e, $ee, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F58</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $ab, $00, $0e, $ba, $c0, $ce, $ab</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F60</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$f0, $0e, $ee, $b0, $03, $ab, $ac, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F68</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$ab, $ec, $0e, $fe, $ac, $3a, $b3, $bb</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F70</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$36, $c0, $eb, $3b, $00, $eb, $0c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F78</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $00, $00, $0c, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F80</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $0c, $0f, $30, $3c, $3a, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F88</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3b, $3a, $b0, $3b, $0f, $fc, $0c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F90</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3b, $00, $03, $eb, $f0, $0e, $ee, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4F98</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $ab, $00, $03, $ba, $c0, $00, $eb</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FA0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$c0, $00, $ee, $cc, $03, $b3, $80, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FA8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$c3, $f0, $0e, $c0, $ec, $3a, $c0, $fc</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FB0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3a, $c0, $eb, $3b, $00, $fb, $0c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FB8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$ff, $00, $00, $3c, $00, $00, $0c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FC0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $03, $30, $0c, $0e, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FC8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3b, $0e, $c0, $0f, $03, $0c, $0c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FD0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3f, $00, $00, $eb, $03, $03, $ea, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FD8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $bb, $00, $03, $ae, $c0, $00, $eb</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FE0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$c0, $00, $ee, $c0, $00, $33, $03, $03</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FE8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $f0, $0e, $c0, $ec, $0e, $c0, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FF0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3a, $c0, $3b, $0f, $00, $3f, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$4FF8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $00, $00, $0c, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5000</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $03, $00, $00, $03, $c0</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5008</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0c, $03, $00, $0c, $00, $0c, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5010</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $00, $00, $eb, $00, $03, $ff, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5018</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $bb, $00, $00, $ee, $c0, $00, $eb</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5020</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $3f, $00, $00, $03, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5028</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $f0, $03, $c0, $30, $0e, $c0, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5030</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0e, $c0, $3c, $03, $00, $0c, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5038</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0c, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5040</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $03, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5048</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5050</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$3c, $00, $00, $ec, $00, $00, $ff, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5058</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $fb, $00, $00, $ef, $00, $00, $3f</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5060</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $3c, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5068</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $30, $03, $00, $30, $0e, $c0, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5070</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$03, $00, $0c, $00, $00, $0c, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5078</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5080</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5088</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5090</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$0c, $00, $00, $3c, $00, $00, $ef, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$5098</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $eb, $00, $00, $3f, $00, $00, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50A0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50A8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $30, $03, $00, $3c</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50B0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $0c, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50B8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50C0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50C8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50D0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $0c, $00, $00, $3c, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50D8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $3c, $00, $00, $3c, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50E0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50E8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50F0</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+<tr><td class="ad"><a href="#L4C00">$50F8</a></td><td></td><td colspan="3" class="cc"><span class="mn">.byte</span><span class="op">$00, $00, $00, $00, $00, $00, $00, $00</span></td></tr>
+</table>
+<script>
+const toggleBtn = document.getElementById('theme-toggle');
+const urlParams = new URLSearchParams(window.location.search);
+let currentTheme = urlParams.get('theme') || 'dark';
+
+function updateLinks() {
+  document.querySelectorAll('a').forEach(link => {
+    let href = link.getAttribute('href');
+    if (href && !href.startsWith('#') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      let parts = href.split('?');
+      let base = parts[0];
+      let params = new URLSearchParams(parts[1] || '');
+      params.set('theme', currentTheme);
+      link.setAttribute('href', base + '?' + params.toString());
+    }
+  });
+}
+
+document.documentElement.setAttribute('data-theme', currentTheme);
+toggleBtn.textContent = currentTheme === 'dark' ? 'Light Mode' : 'Dark Mode';
+updateLinks();
+
+toggleBtn.addEventListener('click', () => {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  toggleBtn.textContent = currentTheme === 'dark' ? 'Light Mode' : 'Dark Mode';
+  updateLinks();
+
+  const newUrl = new URL(window.location.href);
+  newUrl.searchParams.set('theme', currentTheme);
+  window.history.pushState({}, '', newUrl);
+});
+</script>
+</body>
+</html>

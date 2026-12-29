@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: all export assemble golden package verify lint check clean
+.PHONY: all export assemble golden package verify lint output check clean
 
 all: check
 
@@ -20,6 +20,9 @@ verify:
 
 lint:
 	tools/build.sh lint
+
+output:
+	tools/build.sh output
 
 check:
 	tools/build.sh check

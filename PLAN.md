@@ -7,13 +7,13 @@ that can be rebuilt into a **runnable, unpacked** C64 game.
 
 Definition of done:
 
-1. `bin/paradroid_unpacked.regen2000proj` contains a complete, commented,
+1. `paradroid_unpacked.regen2000proj` contains a complete, commented,
    labeled analysis of the unpacked runtime image.
 2. Exporting it to 64tass and assembling produces a game image **byte-identical to**
    `reference/paradroid_golden_0801_B301.bin` (43,777 bytes at `$0801–$B301`).
 3. The rebuilt image can be packaged into a runnable game (no RLE compression required)
    and reaches the title screen / playable state in VICE.
-4. The original packed project `bin/paradroid.regen2000proj` and golden reference files
+4. The original packed project `paradroid.regen2000proj` and golden reference files
    remain untouched/preserved.
 
 Explicitly **not** required:
@@ -38,7 +38,7 @@ Explicitly **not** required:
 
 ### 1. Original packed loader analysis — complete
 
-`bin/paradroid.regen2000proj` documents the BASIC stub, boot stub, loader, and relocated
+`paradroid.regen2000proj` documents the BASIC stub, boot stub, loader, and relocated
 RLE decruncher completely:
 
 - 5 routines: `boot_entry` `$0811`, `decrunch_bootstrap` `$A4CB`, and in R1
@@ -84,7 +84,7 @@ golden image: 0 differences, same SHA-256, all sentinels `$ED`. Report:
 
 ### 4. New unpacked project — full analysis complete
 
-`bin/paradroid_unpacked.regen2000proj` (SHA-256
+`paradroid_unpacked.regen2000proj` (SHA-256
 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`):
 
 - Origin `$0801`, size 43,777, C64, entropy 6.5228791; raw image matches golden.
@@ -126,7 +126,7 @@ routines, named symbols, and structured tables.
 
 Recommended approach:
 
-1. Work on `bin/paradroid_unpacked.regen2000proj` (keep original untouched). Use a
+1. Work on `paradroid_unpacked.regen2000proj` (keep original untouched). Use a
    separate headless R2000 MCP server on port 3001 or open this project in the R2000
    TUI if the user wants live interaction; do not overwrite original project.
 2. Inventory current state: `r2000_get_binary_info`, `r2000_get_blocks`,
@@ -183,7 +183,7 @@ both 64tass and ca65. Commands used:
 ```bash
 regenerator2000 --headless --assembler 64tass \
   --export-asm build/paradroid.asm \
-  bin/paradroid_unpacked.regen2000proj
+  paradroid_unpacked.regen2000proj
 
 64tass -C -o build/paradroid.prg build/paradroid.asm
 # Strip 2-byte load header from PRG and compare to golden
@@ -193,7 +193,7 @@ cmp <(tail -c +3 build/paradroid.prg) reference/paradroid_golden_0801_B301.bin
 R2000's own check:
 
 ```bash
-regenerator2000 --verify bin/paradroid_unpacked.regen2000proj
+regenerator2000 --verify paradroid_unpacked.regen2000proj
 ```
 
 `--verify` runs installed assemblers (64tass + ca65 here) and compares byte parity
@@ -203,7 +203,7 @@ Use `--export-html` for browseable disassembly and `--export-lbl` to feed VICE s
 
 ### Step 5 — Source structuring and readability (COMPLETE)
 
-Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
+Completed on `paradroid_unpacked.regen2000proj` (new SHA-256
 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`):
 
 - 170 of 195 documented routines wrapped in scopes (`scope` annotations → 64tass
@@ -231,7 +231,8 @@ Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
   symbol count after artifact cleanup: 1,454 (884 User + 570 Auto);
   5,141 comments (695 line, 4,446 side) retained.
 - Build tooling added: `Makefile` + `tools/build.sh` (`make check` runs export,
-  64tass assemble, golden payload compare, R2000 `--verify`, and lint);
+  64tass assemble, golden payload compare, packaging, R2000 `--verify`, lint, and
+  the final `output/` bundle);
   `tools/lint_project.py` checks hashes, embedded raw image, regions, external ranges,
   enums, annotation counts, stale names/artifacts, and build payload/includes.
 - Final refinement pass (before Step 6): populated the project settings description;
@@ -324,7 +325,7 @@ identified with confidence, keeping `make check` green.
   ```
 - New project raw data check: decompress `raw_data_base64` from project JSON and compare
   to golden byte-for-byte.
-- Roundtrip check: `regenerator2000 --verify bin/paradroid_unpacked.regen2000proj`.
+- Roundtrip check: `regenerator2000 --verify paradroid_unpacked.regen2000proj`.
 - VICE smoke check via MCP screenshot + `vice_ping`/`vice_registers_get`.
 - Original project hash remains
   `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`.

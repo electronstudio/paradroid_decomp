@@ -12,14 +12,14 @@ need to reproduce the original packed file byte-for-byte.
 Current state as of 2026-12-29:
 
 - The original packed loader/unpacker has been fully analyzed in
-  `bin/paradroid.regen2000proj`. That project is **complete and must be preserved**.
+  `paradroid.regen2000proj`. That project is **complete and must be preserved**.
 - A byte-exact golden unpacked runtime image was captured from VICE at the first
   execution of `$1000`, immediately after `decrunch_finish` and before any game
   instruction executes.
 - R2000's built-in **Generic** unpacker was tested on a temporary copy and produced
   an image byte-identical to the VICE golden image.
 - A separate unpacked project has been analyzed and saved at
-  `bin/paradroid_unpacked.regen2000proj` (SHA-256
+  `paradroid_unpacked.regen2000proj` (SHA-256
   `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`).
 - **Step 3 (full analysis) is complete:** 0 `Undefined` blocks, classified blocks,
   3 relocated Address Regions, 884 User labels after Step 5 cleanup, 5,141 comments (695 line, 4,446 side),
@@ -69,7 +69,7 @@ Current state as of 2026-12-29:
 
 ## Critical rules
 
-1. **Never modify or unpack over `bin/paradroid.regen2000proj`.** It contains the
+1. **Never modify or unpack over `paradroid.regen2000proj`.** It contains the
    completed packed loader analysis (labels, comments, region 1).
 2. **Keep the golden image immutable.**
    `reference/paradroid_golden_0801_B301.bin` is the source-of-truth runtime image
@@ -101,9 +101,9 @@ Current state as of 2026-12-29:
 | Path | Purpose / status |
 |---|---|
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
-| `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
-| `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
-| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → build Krill/cc1541 → package loader/D64 → R2000 `--verify` → lint (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `clean`. |
+| `paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
+| `paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
+| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → build Krill/cc1541 → package loader/D64 → R2000 `--verify` → lint → output bundle (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `output`, `clean`. `output/` receives `paradroid.asm`, `paradroid.d64` (copy of `build/paradroid_unpacked.d64`), and R2000 HTML disassembly (`paradroid.html` plus external-asset HTML files). |
 | `loader/game_loader.asm` | Relocated `$C000` stage-2 wrapper: Krill install `$C060` + resident `loadraw` `$CCF7`, loads `GAME` to `$0801-$B301`, runs border raster effect `$CDD7-$CED8` during `loadraw`, restores exact golden entry flags (`PLP` status `$25`, final `CLI`) and registers; assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (3,801 bytes, `$C000-$CED8`). |
 | `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801` (16 blocks, 4,058 bytes); copies 16 pages from `$0900` to `$C000` and jumps there. |
 | `loader/krill/loaderconfig.inc` | Krill's Loader v194 config: 64 target, raw `loadraw` only, no decompressor, 1541-compatible drives only, no NTSC compatibility, small host APIs disabled. |
@@ -170,7 +170,7 @@ copy or the new project:
 
 ```bash
 regenerator2000 --headless --mcp-server --mcp-port 3001 \
-  /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
+  /home/pi/paradroid-decomp/paradroid_unpacked.regen2000proj \
   >/tmp/opencode/r2000_server.log 2>&1 &
 echo $! >/tmp/opencode/r2000_server.pid
 ```
@@ -275,7 +275,7 @@ regenerator2000 [OPTIONS] [FILE]
 `--verify` example:
 
 ```bash
-regenerator2000 --verify bin/paradroid_unpacked.regen2000proj
+regenerator2000 --verify paradroid_unpacked.regen2000proj
 ```
 
 It skips assemblers missing from `PATH` as long as at least one runs. `64tass` and
@@ -442,7 +442,7 @@ bytes (`$0801–$A574`); entropy 6.83365.
 
 ### Packed-project analysis record
 
-`bin/paradroid.regen2000proj` final state (from r2000-analyze-program workflow):
+`paradroid.regen2000proj` final state (from r2000-analyze-program workflow):
 
 - Blocks (10): Address 1, Word 2, Byte 4, Code 3.
 - Region: ID 1 `decrunch_stub_overlay` (details above).
@@ -505,7 +505,7 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
 
 ### New unpacked project
 
-`bin/paradroid_unpacked.regen2000proj` is saved and fully analyzed (Step 3 complete):
+`paradroid_unpacked.regen2000proj` is saved and fully analyzed (Step 3 complete):
 
 - origin 2049 (`$0801`), size 43,777, entropy 6.5228791, C64.
 - Embedded raw image exactly equals golden reference.
@@ -565,7 +565,7 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
 
 Steps 3–7 are complete: full R2000 analysis, 64tass roundtrip baseline, source
 structuring/readability, runnable unpacked loader/packaging, and the Krill's Loader
-fast-disk-loader integration with VICE verification. `bin/paradroid_unpacked.regen2000proj`
+fast-disk-loader integration with VICE verification. `paradroid_unpacked.regen2000proj`
 remains the source of truth. Do not re-run the unpacker or touch the
 packed/original reference files. Optional non-blocking follow-up remains the unknown
 data-blob characterization noted in `PLAN.md`.
@@ -573,7 +573,7 @@ data-blob characterization noted in `PLAN.md`.
 ### Current live state at handoff
 
 - Headless R2000 MCP on port `3001` is running (PID 61191) with
-  `bin/paradroid_unpacked.regen2000proj` loaded and saved. Helper client is saved
+  `paradroid_unpacked.regen2000proj` loaded and saved. Helper client is saved
   permanently at `tools/r2000_client.py`:
   ```bash
   python3 tools/r2000_client.py --port 3001 call r2000_get_binary_info '{}'
@@ -594,7 +594,7 @@ data-blob characterization noted in `PLAN.md`.
 - If the server must be restarted:
   ```bash
   nohup regenerator2000 --headless --mcp-server --mcp-port 3001 \
-    /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
+    /home/pi/paradroid-decomp/paradroid_unpacked.regen2000proj \
     >/tmp/opencode/r2000_server.log 2>&1 &
   ```
 - Build files exist: `build/paradroid.asm` (925,237 bytes, 12,920 lines),
@@ -612,8 +612,9 @@ data-blob characterization noted in `PLAN.md`.
   make package        # or: tools/build.sh package
   ```
   Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `package`,
-  `verify`, `lint`, `clean`. `--verify` passes byte-identically for both installed
-  assemblers (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
+  `verify`, `lint`, `output`, `clean`. `--verify` passes byte-identically for both
+  installed assemblers (64tass and ca65), 43,777 bytes. Keep this green at every
+  milestone.
 
 ### Krill fastloader packaging notes / verification record
 
@@ -724,7 +725,7 @@ data-blob characterization noted in `PLAN.md`.
 
 ```bash
 # Verify immutable reference/project identities
-sha256sum bin/paradroid.regen2000proj bin/paradroid_unpacked.regen2000proj \
+sha256sum paradroid.regen2000proj paradroid_unpacked.regen2000proj \
   reference/paradroid_golden_0801_B301.bin reference/paradroid_r2000_generic_unpacked.prg
 
 # Check services/ports (read-only)

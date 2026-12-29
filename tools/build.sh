@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-PROJECT="bin/paradroid_unpacked.regen2000proj"
+PROJECT="paradroid_unpacked.regen2000proj"
 ASM="build/paradroid.asm"
 PRG="build/paradroid.prg"
 GOLDEN="reference/paradroid_golden_0801_B301.bin"
@@ -14,6 +14,7 @@ BOOT_ASM="loader/boot_loader.asm"
 LOADER_BIN="build/paradroid_loader_c000.bin"
 BOOT_PRG="build/paradroid_boot.prg"
 D64="build/paradroid_unpacked.d64"
+OUTPUT_DIR="output"
 KRILL_DIR="third_party/krill-loader"
 KRILL_CFG="$ROOT/loader/krill"
 KRILL_INSTALL_BIN="build/krill_install_c64.bin"
@@ -98,11 +99,29 @@ lint_project() {
   python3 tools/lint_project.py
 }
 
+output_bundle() {
+  if [[ ! -f "$ASM" ]]; then
+    export_asm
+  fi
+  if [[ ! -f "$D64" ]]; then
+    package_d64
+  fi
+  mkdir -p "$OUTPUT_DIR"
+  cp -f "$ASM" "$OUTPUT_DIR/paradroid.asm"
+  cp -f "$D64" "$OUTPUT_DIR/paradroid.d64"
+  regenerator2000 --headless --assembler 64tass \
+    --export-html "$OUTPUT_DIR/paradroid.html" "$PROJECT"
+  echo "OK: built $OUTPUT_DIR/paradroid.asm, $OUTPUT_DIR/paradroid.d64, $OUTPUT_DIR/paradroid.html"
+}
+
 clean_build() {
   rm -f "$ASM" "$PRG" build/paradroid_*.bin build/paradroid_boot.prg \
     build/paradroid_loader_c000.bin build/paradroid_unpacked.d64 \
     "$KRILL_INSTALL_BIN" "$KRILL_RESIDENT_BIN" build/krill_build.log \
     "$CC1541_BIN" build/cc1541.log
+  rm -f "$OUTPUT_DIR"/paradroid*.html "$OUTPUT_DIR/paradroid.asm" \
+    "$OUTPUT_DIR/paradroid.d64"
+  rmdir "$OUTPUT_DIR" 2>/dev/null || true
   rm -rf "$KRILL_DIR/loader/build"
 }
 
@@ -113,6 +132,7 @@ case "${1:-check}" in
   package)  package_d64 ;;
   verify)   verify_roundtrip ;;
   lint)     lint_project ;;
+  output)   output_bundle ;;
   clean)    clean_build ;;
   check)
     export_asm
@@ -121,6 +141,7 @@ case "${1:-check}" in
     package_d64
     verify_roundtrip
     lint_project
+    output_bundle
     ;;
   all)
     export_asm
@@ -129,9 +150,10 @@ case "${1:-check}" in
     package_d64
     verify_roundtrip
     lint_project
+    output_bundle
     ;;
   *)
-    echo "Usage: $0 [check|export|assemble|golden|package|verify|lint|clean]" >&2
+    echo "Usage: $0 [check|export|assemble|golden|package|verify|lint|output|clean]" >&2
     exit 2
     ;;
 esac

@@ -244,32 +244,38 @@ Completed on `bin/paradroid_unpacked.regen2000proj` (new SHA-256
   `build/paradroid.prg` payload remains byte-identical to golden
   (`9fa5ba19...3bba43c`); `regenerator2000 --verify` passes 64tass + ca65.
 
-### Step 6 — Runnable decrunched build (packaging)
+### Step 6 — Runnable decrunched build (packaging) (COMPLETE)
 
-The exported image is 43,777 bytes at `$0801–$B301`, uses RAM under BASIC ROM, and
-begins with non-BASIC game data. It is not directly bootable as a BASIC program.
-Plan:
+Implemented and verified the runnable unpacked packaging:
 
-1. Assemble source → `build/paradroid.prg` (load header `$0801`, payload golden match).
-2. Create a small **unpacked loader** (separate from the game source, assembled with
-   64tass/ca65) that:
-   - is launched via BASIC `SYS` stub (or custom boot), loads the game image to
-     `$0801–$B301` (banking out BASIC as needed; KERNAL LOAD or chunked loader),
-   - reproduces runtime state needed at entry (`$01=$37`, `CLI`, `JMP $1000`;
-     note golden entry registers `A=$37,X=0,Y=$53,SP=$F6`; game immediately sets
-     `$01=$24` and clears ZP `$02–$FF`, so A/Y/SP likely not critical but test),
-   - then transfers control to `$1000`.
-3. Package as a two-file `.d64` (e.g. loader program + game image data file) using
-   `c1541`; test autostart in VICE. Alternative: CRT/bank-switched cartridge or
-   snapshot for quick testing; prefer a bootable D64 as real artifact.
-4. Test with VICE MCP headless:
-   - boot D64, wait, screenshot title screen (`PARADROID — BY ANDREW BRAYBROOK`),
-   - optionally set breakpoint at `$1000` and compare entry RAM `$0801–$B301` against
-     golden,
-   - run for several frames, verify no crash and expected title/demo behavior.
-5. If KERNAL LOAD cannot directly write `$A000–$B301` with current memory config,
-   adjust loader banking / staged load / custom sector loader; verify with VICE.
-6. Do **not** re-add RLE packing; the point is a runnable unpacked build.
+- `loader/game_loader.asm` assembles to `build/paradroid_loader_c000.bin` (78 bytes,
+  flat binary for `$C000`). It loads `GAME` from device 8 via KERNAL
+  `SETLFS`/`SETNAM`/`LOAD` with X/Y destination `$0801` (SA=0), then matches the
+  golden entry state (`$01=$37`, `A=$37`, `X=0`, `Y=$53`, `SP=$F6`, `V=0`, `C=1`,
+  `I=0`) and `JMP $1000`.
+- `loader/boot_loader.asm` builds `build/paradroid_boot.prg`: BASIC line 10
+  `SYS 2064` (`$0810`), a copy loop that relocates the 78-byte loader image to
+  `$C000`, then `JMP $C000`. The game load overwrites `$0801-$B301` including this
+  stub; the game's own `game_entry` later overwrites the temporary loader at
+  `$C000` when it copies `data_bank_C000_src` there.
+- `tools/build.sh package` (also part of `make check`) builds loader binary, boot PRG,
+  and the two-file D64 `build/paradroid_unpacked.d64` using `c1541`
+  (`PARADROID` boot program + `GAME` unpacked game PRG). Note: this VICE `c1541`
+  maps lowercase command-line names to standard PETSCII uppercase (`$41-$5A`);
+  uppercase input yields shifted PETSCII names that KERNAL `LOAD"GAME"` cannot match,
+  so the build passes lowercase names to `c1541`.
+- VICE MCP verification (clean hard reset + autostart of the D64):
+  - breakpoint at `$1000` hit after KERNAL load; RAM `$0801-$B301` byte-identical to
+    golden (SHA-256 `9fa5ba19...3bba43c`);
+  - entry registers/flags match golden exactly: `PC=$1000 A=$37 X=$00 Y=$53 SP=$F6`,
+    `N=0 V=0 B=0 D=0 I=0 Z=0 C=1`;
+  - continuing reached the title screen (`PARADROID — BY ANDREW BRAYBROOK`) and the
+    Briefing screen; joystick fire started the game intro sequence.
+  - Use VICE `WarpMode=1` while testing to speed up the stock KERNAL load of 173
+    blocks (~22 s wall time at warp; much longer at 1x); restore `WarpMode=0` after.
+- `tools/lint_project.py` now also validates loader binary size/filename, boot stub
+  BASIC line + embedded loader, D64 format/directory names, and byte-exact extraction
+  of both D64 files (`PARADROID` == boot stub, `GAME` == `build/paradroid.prg`).
 
 ### Step 7 — Final verification and handoff
 
@@ -326,16 +332,19 @@ identified with confidence, keeping `make check` green.
 
 ## Open decisions / next action
 
-- **Next immediate action:** Step 6 — create the runnable unpacked build (loader +
-  image packaged as a two-file D64, or equivalent unpacked boot path), keeping
-  `bin/paradroid_unpacked.regen2000proj` and generated `build/paradroid_*.bin` includes
-  intact, and validate title/playable state in VICE.
+- **Next immediate action:** Step 7 — final verification and handoff:
+  confirm `make check` / `regenerator2000 --verify` green, golden SHA-256, and do a
+  final clean-reset boot check of `build/paradroid_unpacked.d64` in VICE; update
+  `AGENTS.md`/`PLAN.md` final status and keep immutable references untouched.
+- Step 6 completed the runnable unpacked two-file D64 build:
+  `loader/game_loader.asm` → `build/paradroid_loader_c000.bin`,
+  `loader/boot_loader.asm` → `build/paradroid_boot.prg`, and
+  `build/paradroid_unpacked.d64` (`PARADROID` + `GAME`) via `make package` /
+  `tools/build.sh package` (included in `make check`).
 - Handoff details for the new session (live services, helper client
-  `tools/r2000_client.py`, project stats, split-table pitfalls, build baseline commands)
-  are in `AGENTS.md` section "Step 5 completion / Step 6 handoff".
+  `tools/r2000_client.py`, project stats, split-table pitfalls, build/package commands)
+  are in `AGENTS.md` section "Step 6 completion / Step 7 handoff".
 - Keep R2000 export single-file 64tass canonical unless multi-file structure later
   required.
-- Confirm exact runnable packaging approach (two-file D64 loader preferred) after source
-  roundtrip works.
 - Optional non-blocking follow-up documented above: characterize unknown data blobs
   with VICE coverage/watchpoints after the runnable build is verified.

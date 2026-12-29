@@ -11,8 +11,8 @@ make check          # export -> assemble -> golden compare -> R2000 verify -> li
 tools/build.sh check
 ```
 
-Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `verify`, `lint`,
-`clean`. `make` targets mirror those names.
+Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `package`,
+`verify`, `lint`, `clean`. `make` targets mirror those names.
 
 Canonical build outputs:
 
@@ -24,11 +24,41 @@ Canonical build outputs:
 | `build/paradroid_4c00_50ff.bin` | External File include: 20 sprites at `$4C00-$50FF` |
 | `build/paradroid_5400_68ff.bin` | External File include: sprite bank at `$5400-$68FF` |
 | `build/paradroid_7000_7fff.bin` | External File include: both 2 KB charsets at `$7000-$7FFF` |
+| `build/paradroid_loader_c000.bin` | Relocated game loader (78 bytes, assembled for `$C000`) |
+| `build/paradroid_boot.prg` | BASIC `SYS 2064` stub that copies the loader to `$C000` |
+| `build/paradroid_unpacked.d64` | Bootable two-file disk: `PARADROID` (boot stub) + `GAME` (unpacked PRG) |
 | `reference/paradroid_golden_0801_B301.bin` | Immutable golden RAM image (`$0801-$B301`, 43,777 bytes) |
+
+Loader sources live in `loader/game_loader.asm` and `loader/boot_loader.asm`.
 
 Payload SHA-256 must equal
 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`.
 R2000 `--verify` checks byte-identical roundtrip with 64tass and ca65.
+
+## Runnable unpacked build
+
+`make package` builds the two-file D64. Boot `build/paradroid_unpacked.d64` (VICE
+autostart loads directory entry 0, `PARADROID`):
+
+1. `PARADROID` is a BASIC program (line 10: `SYS 2064`) at `$0801`. Its machine-code
+   part copies a 78-byte loader payload to `$C000` and jumps there.
+2. The relocated loader calls KERNAL `SETLFS`/`SETNAM`/`LOAD` for `GAME` on device 8,
+   loading the unpacked PRG at `$0801-$B301` (KERNAL writes to RAM under BASIC ROM
+   for `$A000-$B301` while the default `$01=$37` mapping is active).
+3. It sets `$01=$37`, `SP=$F6`, `X=$00`, `Y=$53`, `A=$37`, `V=0`, `C=1`, `I=0`,
+   then `JMP $1000` — matching the golden entry registers/flags. The game's own
+   `game_entry` immediately switches `$01=$24`, clears zero page, and copies the
+   relocated overlays, overwriting the temporary loader at `$C000`.
+
+Verified via VICE MCP with a clean hard reset + autostart: the `$1000` breakpoint shows
+RAM `$0801-$B301` byte-identical to the golden image and the same register/flag state;
+continuing reaches the title screen (`PARADROID — BY ANDREW BRAYBROOK`) and Briefing
+screen, and fire input advances into the game intro.
+
+Note: `c1541 -write` in this VICE build maps lowercase command-line filenames to
+standard PETSCII uppercase (`$41-$5A`); uppercase input becomes shifted PETSCII names
+that KERNAL `LOAD"GAME"` will not match. `tools/build.sh` uses lowercase names for
+that reason.
 
 ## Runtime image layout
 

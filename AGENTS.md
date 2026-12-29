@@ -43,10 +43,19 @@ Current state as of 2026-12-29:
   parity and golden SHA-256 still hold. 25 routines remain unscoped because other
   routines reference labels inside them (R2000's 64tass/ca65 scope export cannot keep
   those cross-scope refs assembling).
-- Remaining work: Step 6 runnable unpacked D64 loader/packaging, Step 7 final
-  verification/handoff. Optional non-blocking follow-up: characterize the remaining
-  unknown data blobs (`gfx_0F0B`, `gfx_3EF4`, `overlay_data_e75d`, `data_C60D`,
-  `$CB0D-$CBFF`) with VICE coverage/watchpoints (documented in `PLAN.md`).
+- **Step 6 (runnable unpacked packaging) is complete:** `loader/game_loader.asm`
+  (`$C000`, 78 bytes) + `loader/boot_loader.asm` (BASIC `SYS 2064` stub) are built
+  into `build/paradroid_loader_c000.bin`, `build/paradroid_boot.prg`, and the
+  bootable two-file D64 `build/paradroid_unpacked.d64` (`PARADROID` boot stub +
+  `GAME` unpacked game PRG). `make package` builds them and `make check` includes
+  packaging + lint validation. Verified in VICE from clean reset: `$1000` entry RAM
+  `$0801-$B301` matches golden byte-for-byte, entry registers/flags match golden
+  (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`, `I=0 C=1 V=0 N=Z=D=B=0`), title/Briefing screens
+  render, and fire starts the game intro.
+- Remaining work: Step 7 final verification/handoff. Optional non-blocking follow-up:
+  characterize the remaining unknown data blobs (`gfx_0F0B`, `gfx_3EF4`,
+  `overlay_data_e75d`, `data_C60D`, `$CB0D-$CBFF`) with VICE coverage/watchpoints
+  (documented in `PLAN.md`).
 
 ## Critical rules
 
@@ -84,9 +93,11 @@ Current state as of 2026-12-29:
 | `bin/paradroid.d64` | Original 174,848-byte C64 disk image. Contains one PRG: `paradroid (nb)`, 159 blocks. |
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
 | `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
-| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → R2000 `--verify` → lint (`make check`). |
-| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, minimum annotation/comment counts, stale names/artifacts, split-table midpoint guards, build payload/includes). |
-| `README.md` | Concise source map, runtime/region layout, conventions, build/verify quick start. |
+| `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → package loader/D64 → R2000 `--verify` → lint (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `clean`. |
+| `loader/game_loader.asm` | Relocated `$C000` loader (KERNAL LOAD `GAME` to `$0801-$B301`, match golden entry state, `JMP $1000`); assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (78 bytes). |
+| `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801`; copies loader image to `$C000` and jumps there. |
+| `tools/lint_project.py` | Offline integrity/readability checks (hashes, raw image, regions, enums, minimum annotation/comment counts, stale names/artifacts, split-table midpoint guards, build payload/includes, loader/boot PRG, D64 directory/file byte parity). |
+| `README.md` | Concise source map, runtime/region layout, conventions, build/verify/package quick start. |
 | `.gitignore` | Ignores Python `__pycache__/` and `*.pyc`. |
 | `reference/paradroid_golden_0801_B301.bin` | Golden VICE RAM dump `$0801–$B301`; 43,777 bytes; SHA-256 `9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c`. |
 | `reference/paradroid_golden_zero_page_stack.bin` | `$0000–$01FF` (512 bytes) at first `$1000` execution. |
@@ -536,13 +547,13 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
   auto blocks/symbols from R2000 unpack pass, no BASIC stub (first bytes are game data).
   Phase 1A BASIC decoding does not apply; full routine/symbol/block analysis still does.
 
-## Step 5 + refinement completion / Step 6 handoff (next session starts here)
+## Step 6 completion / Step 7 handoff (next session starts here)
 
-Step 3 (full analysis), Step 4 (64tass roundtrip baseline), and Step 5 (source
-structuring/readability plus refinements) are complete on
-`bin/paradroid_unpacked.regen2000proj` (project is the single source of truth). The
-next session should perform **Step 6 — Runnable decrunched build (packaging)** from
-`PLAN.md`. Do not re-run the unpacker or touch the packed/original reference files.
+Steps 3–6 are complete: full R2000 analysis, 64tass roundtrip baseline, source
+structuring/readability, and the runnable unpacked loader/packaging build.
+`bin/paradroid_unpacked.regen2000proj` remains the source of truth. The next session
+should perform **Step 7 — Final verification and handoff** from `PLAN.md`. Do not
+re-run the unpacker or touch the packed/original reference files.
 
 ### Current live state at handoff
 
@@ -554,9 +565,14 @@ next session should perform **Step 6 — Runnable decrunched build (packaging)**
   python3 tools/r2000_client.py --port 3001 call r2000_save_project '{}'
   ```
 - VICE is running as `x64sc -binarymonitor -mcpserver bin/paradroid.d64`
-  (binary monitor `6502`, MCP `6520`) and is paused at golden snapshot
-  `paradroid_post_decrunch_1000`, PC `$1000`. If it gets resumed, pause then
-  `vice_snapshot_load({name:"paradroid_post_decrunch_1000"})` to restore alignment.
+  (binary monitor `6502`, MCP `6520`) and has been restored to the golden snapshot
+  `paradroid_post_decrunch_1000` (PC `$1000`, original packed disk attached,
+  `WarpMode=0`). To test the unpacked D64 use
+  `vice_autostart({path:"build/paradroid_unpacked.d64", run:true})`; set
+  `vice_machine_config_set({"resources":{"WarpMode":1}})` during load tests to avoid
+  the ~22 s stock-KERNAL 173-block load (~minutes at 1x), then restore `WarpMode=0`.
+  Use `vice_snapshot_load({name:"paradroid_post_decrunch_1000"})` to return to the
+  golden state afterward.
 - Port `3000` TUI is not running; it was not needed for the headless workflow.
 - If the server must be restarted:
   ```bash
@@ -566,15 +582,41 @@ next session should perform **Step 6 — Runnable decrunched build (packaging)**
   ```
 - Build files exist: `build/paradroid.asm` (925,237 bytes, 12,920 lines),
   external include binaries `paradroid_4c00_50ff.bin`, `paradroid_5400_68ff.bin`,
-  `paradroid_7000_7fff.bin`, and `build/paradroid.prg` (43,779 bytes incl. load
-  header, SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
-  Regenerate/verify everything with:
+  `paradroid_7000_7fff.bin`, `build/paradroid.prg` (43,779 bytes incl. load header,
+  SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`),
+  `build/paradroid_loader_c000.bin` (78 bytes), `build/paradroid_boot.prg`
+  (109 bytes incl. load header), and `build/paradroid_unpacked.d64` (174,848 bytes,
+  two-file disk `PARADROID` + `GAME`).
+  Regenerate/verify/package everything with:
   ```bash
   make check          # or: tools/build.sh check
+  make package        # or: tools/build.sh package
   ```
-  Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `verify`,
-  `lint`, `clean`. `--verify` passes byte-identically for both installed assemblers
-  (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
+  Individual `tools/build.sh` targets: `export`, `assemble`, `golden`, `package`,
+  `verify`, `lint`, `clean`. `--verify` passes byte-identically for both installed
+  assemblers (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
+
+### Step 6 packaging notes / verification record
+
+- `loader/game_loader.asm` → `build/paradroid_loader_c000.bin` (`64tass -C -b`):
+  `SETLFS` (LFN 1, device 8, SA=0), `SETNAM "GAME"`, `LOAD` with X/Y=`$0801` (SA=0
+  uses X/Y destination, *not* file header), then `$01=$37`, `SP=$F6`, `X=0`, `Y=$53`,
+  `A=$37`, `CLV`, `SEC`, `CLI`, `JMP $1000`. KERNAL LOAD writes to RAM under BASIC ROM
+  for `$A000-$B301` with default `$01=$37`; no banking/staged load needed.
+- `loader/boot_loader.asm` → `build/paradroid_boot.prg`: BASIC line 10 `SYS 2064`
+  at `$0801`, copy loop at `$0810` copies embedded loader image (starting `$0820`)
+  to `$C000`, `JMP $C000`. Loading `GAME` overwrites `$0801-$B301` including stub;
+  `game_entry` later overwrites loader at `$C000` via `data_bank_C000_src` copy.
+- D64 built by `c1541` via `tools/build.sh package`; **c1541 filename quirk:** this
+  VICE build maps lowercase command-line names to standard PETSCII uppercase
+  (`$41-$5A`), while uppercase input yields shifted PETSCII (`$C1-$DA`) names that
+  KERNAL `LOAD"GAME"` does not match. Use lowercase names (and lowercase disk name)
+  in the c1541 command; lint checks the raw directory bytes.
+- Verified via VICE MCP (clean hard reset + autostart D64, `WarpMode=1`):
+  breakpoint `$1000` entry RAM `$0801-$B301` == golden byte-for-byte (SHA-256
+  `9fa5ba19...3bba43c`), registers `PC=$1000 A=$37 X=0 Y=$53 SP=$F6` and flags
+  `N=0 V=0 B=0 D=0 I=0 Z=0 C=1` match golden; continuing reaches title screen
+  `PARADROID — BY ANDREW BRAYBROOK` and Briefing; fire input starts game intro.
 
 ### Project stats / structure to work from
 
@@ -647,6 +689,12 @@ curl -sS -X POST http://127.0.0.1:6520/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vice_ping","arguments":{}}}'
+
+# Rebuild/verify/package everything (loader + D64 included in lint)
+make check
+
+# Inspect packaged D64 directory (c1541 display/raw bytes verified by lint)
+c1541 -attach build/paradroid_unpacked.d64 -list
 ```
 
 See `PLAN.md` for the intended next steps and acceptance criteria.

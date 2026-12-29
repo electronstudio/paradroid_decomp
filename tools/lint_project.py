@@ -18,6 +18,11 @@ UNPACKED_PROJECT = ROOT / "bin" / "paradroid_unpacked.regen2000proj"
 GOLDEN = ROOT / "reference" / "paradroid_golden_0801_B301.bin"
 BUILD_ASM = ROOT / "build" / "paradroid.asm"
 BUILD_PRG = ROOT / "build" / "paradroid.prg"
+LOADER_ASM = ROOT / "loader" / "game_loader.asm"
+BOOT_ASM = ROOT / "loader" / "boot_loader.asm"
+BUILD_LOADER_BIN = ROOT / "build" / "paradroid_loader_c000.bin"
+BUILD_BOOT_PRG = ROOT / "build" / "paradroid_boot.prg"
+BUILD_D64 = ROOT / "build" / "paradroid_unpacked.d64"
 
 PACKED_PROJECT_SHA256 = "053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601"
 GOLDEN_SHA256 = "9fa5ba19da8d158f9320c0372f79b98bef325ae50daffc6b52d74da9c3bba43c"
@@ -71,11 +76,71 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def d64_sector_offset(track: int, sector: int) -> int:
+    """Byte offset of a sector on a standard 35-track C64 D64 image."""
+    offset = 0
+    for t in range(1, track):
+        if t <= 17:
+            offset += 21 * 256
+        elif t <= 24:
+            offset += 19 * 256
+        elif t <= 30:
+            offset += 18 * 256
+        else:
+            offset += 17 * 256
+    return offset + sector * 256
+
+
+def d64_sector(data: bytes, track: int, sector: int) -> bytes:
+    offset = d64_sector_offset(track, sector)
+    return data[offset : offset + 256]
+
+
+def d64_entries(data: bytes) -> list[dict]:
+    """Parse directory entries from the standard track-18 directory chain."""
+    entries = []
+    track, sector = 18, 1
+    while track:
+        sec = d64_sector(data, track, sector)
+        for k in range(8):
+            base = 2 + 32 * k
+            if base + 21 > 256:
+                break
+            file_type = sec[base]
+            if file_type == 0:
+                continue
+            entries.append(
+                {
+                    "type": file_type,
+                    "name": sec[base + 3 : base + 19].rstrip(b"\xa0"),
+                    "track": sec[base + 1],
+                    "sector": sec[base + 2],
+                    "blocks": int.from_bytes(sec[base + 28 : base + 30], "little"),
+                }
+            )
+        track, sector = sec[0], sec[1]
+    return entries
+
+
+def d64_extract(data: bytes, track: int, sector: int) -> bytes:
+    out = bytearray()
+    while True:
+        sec = d64_sector(data, track, sector)
+        next_track, next_sector = sec[0], sec[1]
+        if next_track == 0:
+            # Final sector: byte 1 is one past the last used data byte.
+            out += sec[2 : 2 + next_sector - 1]
+            break
+        out += sec[2:256]
+        track, sector = next_track, next_sector
+    return bytes(out)
+
+
 def main() -> int:
     print("Paradroid project/build lint")
     print(f"Root: {ROOT}")
 
-    for path in (PACKED_PROJECT, UNPACKED_PROJECT, GOLDEN):
+    for path in (PACKED_PROJECT, UNPACKED_PROJECT, GOLDEN, LOADER_ASM, BOOT_ASM):
         check(path.exists(), f"required file exists: {path.relative_to(ROOT)}")
     if errors:
         return 1
@@ -189,6 +254,51 @@ def main() -> int:
         check(prg[2:] == golden, "build/paradroid.prg payload matches golden byte-for-byte")
     else:
         print("  SKIP  build/paradroid.prg not present (run tools/build.sh)")
+
+    loader = None
+    if BUILD_LOADER_BIN.exists():
+        loader = BUILD_LOADER_BIN.read_bytes()
+        check(0 < len(loader) < 256,
+              f"loader flat binary fits 8-bit copy loop ({len(loader)} bytes at $C000)")
+        check(b"GAME" in loader, "loader includes GAME filename")
+    else:
+        print("  SKIP  build/paradroid_loader_c000.bin not present (run tools/build.sh package)")
+
+    if BUILD_BOOT_PRG.exists():
+        boot = BUILD_BOOT_PRG.read_bytes()
+        check(boot[:2] == b"\x01\x08" and len(boot) > 2,
+              "boot stub PRG has $0801 load header")
+        check(boot[2:12] == b"\x0b\x08\x0a\x00\x9e2064\x00",
+              "boot stub BASIC line 10 is SYS 2064 (@ $0810)")
+        if loader is not None:
+            # $0801-$081F = BASIC stub + copy loop; loader image starts @ $0820.
+            check(len(boot) == 2 + 0x1F + len(loader),
+                  f"boot stub length = 2-byte header + $0801-$081F + loader ({len(loader)} bytes)")
+            check(boot[2 + 0x1F :] == loader,
+                  "boot stub embeds exact $C000 loader image")
+    else:
+        print("  SKIP  build/paradroid_boot.prg not present (run tools/build.sh package)")
+
+    if BUILD_D64.exists():
+        d64 = BUILD_D64.read_bytes()
+        check(len(d64) == 174848, "build/paradroid_unpacked.d64 is a 35-track D64")
+        disk_name = d64_sector(d64, 18, 0)[0x90:0xA0].rstrip(b"\xa0")
+        check(disk_name == b"PARADROID UNPK", f"D64 disk name = {disk_name!r}")
+        entries = d64_entries(d64)
+        check([e["name"] for e in entries] == [b"PARADROID", b"GAME"],
+              f"D64 directory files = {[e['name'] for e in entries]}")
+        check(all((e["type"] & 0x07) == 0x02 for e in entries),
+              "D64 files are closed PRG entries")
+        if len(entries) >= 2:
+            boot_data = BUILD_BOOT_PRG.read_bytes() if BUILD_BOOT_PRG.exists() else None
+            if boot_data is not None:
+                check(d64_extract(d64, entries[0]["track"], entries[0]["sector"]) == boot_data,
+                      "D64 PARADROID file matches boot stub PRG")
+            expected_game = BUILD_PRG.read_bytes() if BUILD_PRG.exists() else b"\x01\x08" + golden
+            check(d64_extract(d64, entries[1]["track"], entries[1]["sector"]) == expected_game,
+                  "D64 GAME file matches build/paradroid.prg (golden payload)")
+    else:
+        print("  SKIP  build/paradroid_unpacked.d64 not present (run tools/build.sh package)")
 
     if errors:
         print(f"\nFAILED: {len(errors)} check(s) failed")

@@ -43,22 +43,25 @@ Current state as of 2026-12-29:
   parity and golden SHA-256 still hold. 25 routines remain unscoped because other
   routines reference labels inside them (R2000's 64tass/ca65 scope export cannot keep
   those cross-scope refs assembling).
-- **Step 6 (runnable unpacked packaging) is complete, with Krill fastloader:**
-  `loader/game_loader.asm` (`$C000`, 3,543 bytes) embeds Krill's Loader v194
-  install/resident (`$C060`/`$CCF7`) and `loader/boot_loader.asm` (BASIC `SYS 2064`
-  stub, 15 blocks / 3,800 bytes) copies the stage-2 blob to `$C000` and jumps there.
-  Krill `loadraw` fast-loads `GAME` into `$0801-$B301` from the 1541-compatible
-  raw-load config in `loader/krill/loaderconfig.inc` (no decompressor, PAL timing).
-  `make package` builds Krill via ca65/ld65, compiles vendored cc1541, and builds
-  `build/paradroid_unpacked.d64` (`PARADROID` track 18 + `GAME` track 19+, interleave
-  3; final dir block `00 ff`). `make check` includes packaging + lint validation.
-  Verified in VICE from clean reset: `$1000` entry RAM `$0801-$B301` matches golden
-  byte-for-byte, entry registers/flags match golden (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`,
+- **Step 6 (runnable unpacked packaging) is complete, with Krill fastloader + border
+  raster effect:** `loader/game_loader.asm` (`$C000`, 3,801 bytes) embeds Krill's
+  Loader v194 install/resident (`$C060`/`$CCF7`), a border raster effect at
+  `$CDD7-$CED8` (two VIC raster IRQs/frame drawing six 3-line rainbow bars in top and
+  bottom borders with saved/restored VIC/CIA/IRQ state), and `loader/boot_loader.asm`
+  (BASIC `SYS 2064` stub, 16 blocks / 4,058 bytes) copies the stage-2 blob to `$C000`
+  and jumps there. Krill `loadraw` fast-loads `GAME` into `$0801-$B301` from the
+  1541-compatible raw-load config in `loader/krill/loaderconfig.inc` (no decompressor,
+  PAL timing). `make package` builds Krill via ca65/ld65, compiles vendored cc1541,
+  and builds `build/paradroid_unpacked.d64` (`PARADROID` track 18 + `GAME` track 19+,
+  interleave 3; final dir block `00 ff`). `make check` includes packaging + lint
+  validation. Verified in VICE from clean reset: border raster bars visible during
+  `loadraw`; `$1000` entry RAM `$0801-$B301` matches golden byte-for-byte, entry
+  registers/flags match golden (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`,
   `I=0 C=1 V=0 N=Z=D=B=0`), title/Briefing screens render, and fire starts game intro.
-  Stage 2 takes ~8.8 s at 1× PAL (~1.2 s install + ~7.5 s `GAME` raw load), versus
-  ~110 s for stock KERNAL loading `GAME`; boot PRG stage 1 is still stock KERNAL
-  (15 blocks). Vendored sources/licences: `third_party/krill-loader/` (BSD-3-clause,
-  "Loader by Krill") and `third_party/cc1541/` (MIT).
+  Stage 2 takes ~11.0 s at 1× PAL (~10.81M cycles with effect; ~8.8 s without it),
+  versus ~110 s for stock KERNAL loading `GAME`; boot PRG stage 1 is still stock
+  KERNAL (16 blocks). Vendored sources/licences: `third_party/krill-loader/`
+  (BSD-3-clause, "Loader by Krill") and `third_party/cc1541/` (MIT).
 - Remaining work: Step 7 final verification/handoff. Optional non-blocking follow-up:
   characterize the remaining unknown data blobs (`gfx_0F0B`, `gfx_3EF4`,
   `overlay_data_e75d`, `data_C60D`, `$CB0D-$CBFF`) with VICE coverage/watchpoints
@@ -101,8 +104,8 @@ Current state as of 2026-12-29:
 | `bin/paradroid.regen2000proj` | **Original packed project**, fully analyzed. SHA-256 `053d1ee96f87b962ad1d7bbf30de054b05e5413f759e364a3f39e7fa07030601`. Do not alter. |
 | `bin/paradroid_unpacked.regen2000proj` | **Analyzed unpacked project** (Steps 3–5 complete: analyzed, scoped, 6 enums, cleaned comments, external assets). SHA-256 `5dcdea6d0f17a5017eb7527310ada2cef9dd9054bec7555d79e2d367d11a2820`. |
 | `Makefile`, `tools/build.sh` | Reproducible export → assemble → golden compare → build Krill/cc1541 → package loader/D64 → R2000 `--verify` → lint (`make check`). Targets include `export`, `assemble`, `golden`, `package`, `verify`, `lint`, `clean`. |
-| `loader/game_loader.asm` | Relocated `$C000` stage-2 wrapper: Krill install `$C060` + resident `loadraw` `$CCF7`, loads `GAME` to `$0801-$B301`, restores exact golden entry flags (`PLP` status `$25`, final `CLI`) and registers; assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (3,543 bytes, `$C000-$CDD6`). |
-| `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801` (15 blocks, 3,800 bytes); copies 14 pages from `$0900` to `$C000` and jumps there. |
+| `loader/game_loader.asm` | Relocated `$C000` stage-2 wrapper: Krill install `$C060` + resident `loadraw` `$CCF7`, loads `GAME` to `$0801-$B301`, runs border raster effect `$CDD7-$CED8` during `loadraw`, restores exact golden entry flags (`PLP` status `$25`, final `CLI`) and registers; assembles flat with `64tass -C -b` to `build/paradroid_loader_c000.bin` (3,801 bytes, `$C000-$CED8`). |
+| `loader/boot_loader.asm` | BASIC `SYS 2064` boot stub at `$0801` (16 blocks, 4,058 bytes); copies 16 pages from `$0900` to `$C000` and jumps there. |
 | `loader/krill/loaderconfig.inc` | Krill's Loader v194 config: 64 target, raw `loadraw` only, no decompressor, 1541-compatible drives only, no NTSC compatibility, small host APIs disabled. |
 | `third_party/krill-loader/` | Vendored Krill's Loader v194 source/headers/shared files + full `README` (BSD-3-clause, "Loader by Krill", Copyright 2022 Gunnar Ruthenberg) and `SOURCE.md`. |
 | `third_party/cc1541/` | Vendored cc1541 source/licence (MIT) used to create optimized D64 layout; `SOURCE.md` notes origin. |
@@ -583,7 +586,8 @@ data-blob characterization noted in `PLAN.md`.
   `vice_machine_reset({"mode":"hard","run_after":false})` +
   `vice_autostart({path:"build/paradroid_unpacked.d64", run:true})`; set
   `vice_machine_config_set({"resources":{"WarpMode":1}})` during load tests for
-  faster wall-clock testing (stage 2 is ~8.8 s at 1× PAL), then restore `WarpMode=0`.
+  faster wall-clock testing (stage 2 is ~11.0 s at 1× PAL with raster effect), then
+  restore `WarpMode=0`.
   Use `vice_snapshot_load({name:"paradroid_post_decrunch_1000"})` to return to the
   golden state afterward (snapshot includes original disk state).
 - Port `3000` TUI is not running; it was not needed for the headless workflow.
@@ -598,8 +602,8 @@ data-blob characterization noted in `PLAN.md`.
   `paradroid_7000_7fff.bin`, `build/paradroid.prg` (43,779 bytes incl. load header,
   SHA-256 `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`),
   `build/krill_install_c64.bin` (3,223 bytes), `build/krill_resident_c64.bin`
-  (224 bytes), `build/paradroid_loader_c000.bin` (3,543 bytes at `$C000-$CDD6`),
-  `build/paradroid_boot.prg` (3,800 bytes / 15 blocks incl. load header), and
+  (224 bytes), `build/paradroid_loader_c000.bin` (3,801 bytes at `$C000-$CED8`),
+  `build/paradroid_boot.prg` (4,058 bytes / 16 blocks incl. load header), and
   `build/paradroid_unpacked.d64` (174,848 bytes, two-file disk `PARADROID` +
   `GAME`). `build/cc1541` is a rebuilt helper binary (ignored by git).
   Regenerate/verify/package everything with:
@@ -627,24 +631,34 @@ data-blob characterization noted in `PLAN.md`.
   Build outputs `build/krill_install_c64.bin` (3,223 bytes) and
   `build/krill_resident_c64.bin` (224 bytes); full upstream README/licence and
   source vendored under `third_party/krill-loader/`.
+- Border raster effect in `loader/game_loader.asm` at `$CDD7-$CED8`: enabled by
+  `raster_on` just before Krill `loadraw`, disabled by `raster_off` afterward. Saves
+  `$0314/$0315`, `$D011`, `$D01A`, `$D020`; masks/clears CIA1 IRQs; enables VIC raster
+  IRQ at line 24; handler at `$CE5B` chains top (line 24) and bottom (line 256)
+  raster IRQs, drawing 6 bars of 3 scanlines in each border by polling `$D012` with
+  a 16-entry scrolling colour palette (bottom offset 3). Handler relies on KERNAL
+  `$FF48` prologue having saved A/X/Y (does not double-push) and restores them before
+  RTI. Teardown restores saved VIC/IRQ state and KERNAL timer A mask `$81`.
 - `loader/boot_loader.asm` → `build/paradroid_boot.prg`: BASIC line 10 `SYS 2064`
-  at `$0801`, copy loop at `$0810` copies 14 pages from `$0900` (embedded stage-2
+  at `$0801`, copy loop at `$0810` copies 16 pages from `$0900` (embedded stage-2
   loader image) to `$C000`, `JMP $C000`. Loading `GAME` overwrites `$0801-$B301`
   including stub; `game_entry` later overwrites the loader at `$C000` via
-  `data_bank_C000_src` copy. Stage-1 boot PRG is 15 blocks loaded by stock KERNAL.
+  `data_bank_C000_src` copy. Stage-1 boot PRG is 16 blocks loaded by stock KERNAL.
 - D64 built by vendored `third_party/cc1541/cc1541.c` (MIT) via
   `tools/build.sh package`: disk name `PARADROID UNPK`/ID `01`, files `PARADROID`
-  at track 18 sector 2 (15 blocks, interleave 10) and `GAME` at track 19 sector 0
-  (173 blocks, interleave 3 for Krill's native raw loader). Final directory block
-  starts `00 ff` and there are 2 directory entries (both Krill requirements).
-  `build.sh` compiles cc1541 to `build/cc1541` with `$CC` (default `cc`).
-- Timing measured in VICE PAL: stage 2 from `$C000` to `$1000` = 8,673,217 cycles
-  (~8.8 s at 1×; ~1.2 s install + ~7.5 s `GAME` load); stage-1 stock-KERNAL boot PRG
-  was ~3 s wall with VICE autostart warp and is the remaining slow portion on real
-  hardware (15 blocks). Stock KERNAL loading the 173-block `GAME` previously took
-  ~110 s at 1×.
+  at track 18 sector 2 (16 blocks, interleave 10) and `GAME` on track 19 (sector 1
+  with the 16-block boot, 173 blocks, interleave 3 for Krill's native raw loader).
+  Final directory block starts `00 ff` and there are 2 directory entries (both Krill
+  requirements). `build.sh` compiles cc1541 to `build/cc1541` with `$CC` (default `cc`).
+- Timing measured in VICE PAL: stage 2 from `$C000` to `$1000` = 10,810,935 cycles
+  (~11.0 s at 1× with border raster effect; 8,673,217 cycles / ~8.8 s without it);
+  stage-1 stock-KERNAL boot PRG was ~3 s wall with VICE autostart warp and is the
+  remaining slow portion on real hardware (16 blocks). Stock KERNAL loading the
+  173-block `GAME` previously took ~110 s at 1×.
 - Verified via VICE MCP (clean hard reset + autostart of `build/paradroid_unpacked.d64`):
-  breakpoint `$1000` entry RAM `$0801-$B301` == golden byte-for-byte (SHA-256
+  screenshots during loadraw show animated rainbow raster bars in top/bottom borders;
+  `$0314/$0315` restored to `$EA31` and VIC border restored before entry; breakpoint
+  `$1000` entry RAM `$0801-$B301` == golden byte-for-byte (SHA-256
   `9fa5ba19...3bba43c`), registers/flags exact as above; continuing reaches title
   screen `PARADROID — BY ANDREW BRAYBROOK` and Briefing screen; joystick port 2 fire
   started the game intro (`Game on!`). VICE restored afterward to golden snapshot

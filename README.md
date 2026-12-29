@@ -26,8 +26,8 @@ Canonical build outputs:
 | `build/paradroid_7000_7fff.bin` | External File include: both 2 KB charsets at `$7000-$7FFF` |
 | `build/krill_install_c64.bin` | Krill's Loader install code, 3,223 bytes (stripped of PRG header, for `$C060`) |
 | `build/krill_resident_c64.bin` | Krill's Loader resident `loadraw` code, 224 bytes (for `$CCF7`) |
-| `build/paradroid_loader_c000.bin` | Relocated stage-2 loader: wrapper + Krill install/resident, 3,543 bytes at `$C000-$CDD6` |
-| `build/paradroid_boot.prg` | BASIC `SYS 2064` stub (15 blocks, 3,800 bytes) that copies the stage-2 loader to `$C000` |
+| `build/paradroid_loader_c000.bin` | Relocated stage-2 loader: wrapper + Krill install/resident + border raster effect, 3,801 bytes at `$C000-$CED8` |
+| `build/paradroid_boot.prg` | BASIC `SYS 2064` stub (16 blocks, 4,058 bytes) that copies the stage-2 loader to `$C000` |
 | `build/paradroid_unpacked.d64` | Bootable two-file disk: `PARADROID` (boot stub, track 18) + `GAME` (unpacked PRG, track 19+, interleave 3) |
 | `reference/paradroid_golden_0801_B301.bin` | Immutable golden RAM image (`$0801-$B301`, 43,777 bytes) |
 
@@ -48,13 +48,17 @@ R2000 `--verify` checks byte-identical roundtrip with 64tass and ca65.
 autostart loads directory entry 0, `PARADROID`):
 
 1. `PARADROID` is a BASIC program (line 10: `SYS 2064`) at `$0801`. Its machine-code
-   part copies the 14-page (`$E00` bytes) stage-2 blob from `$0900` to `$C000` and
-   jumps there. This stage-1 PRG is loaded by stock KERNAL (15 blocks, on track 18).
+   part copies the 16-page (`$1000` bytes) stage-2 blob from `$0900` to `$C000` and
+   jumps there. This stage-1 PRG is loaded by stock KERNAL (16 blocks, on track 18).
 2. At `$C000`, the wrapper sets `$01=$37` and `$BA=8`, calls the embedded Krill
    install routine at `$C060`, then calls Krill resident `loadraw` at `$CCF7` with a
    zero-terminated `"GAME"` filename. The game PRG is fast-loaded into `$0801-$B301`
    by Krill's 1541 loader (`loadraw`, raw/uncompressed API; no decompressor; configured
    for 1541-compatible drives and PAL timing in `loader/krill/loaderconfig.inc`).
+   During `loadraw`, a VIC raster IRQ chain at `$CDD7` draws animated rainbow raster
+   bars in the top and bottom screen borders (six 3-scanline bars per border per
+   frame, colours scrolling each frame). All VIC/CIA/IRQ state is saved before the
+   effect starts and restored when loading finishes.
 3. It sets `$01=$37`, restores the exact golden flags (`N=0 V=0 B=0 D=0 I=0 Z=0 C=1`
    via a `PLP` status shadow plus `CLI`), sets `SP=$F6`, `X=$00`, `Y=$53`, `A=$37`,
    then `JMP $1000`. The game's own `game_entry` immediately switches `$01=$24`,
@@ -63,14 +67,17 @@ autostart loads directory entry 0, `PARADROID`):
 
 The D64 is built with vendored cc1541: `PARADROID` starts at track 18 sector 2
 (interleave 10 for KERNAL), and `GAME` (173 blocks, interleave 3 for Krill's native
-raw loader) starts at track 19 sector 0. Krill's Loader requires the final directory
-block to start with `00 ff` and at least two directory entries; `tools/lint_project.py`
+raw loader) starts on track 19. Krill's Loader requires the final directory block to
+start with `00 ff` and at least two directory entries; `tools/lint_project.py`
 checks both.
 
-Verified via VICE MCP with a clean hard reset + autostart: the `$1000` breakpoint shows
-RAM `$0801-$B301` byte-identical to the golden image and the exact golden register/flag
-state; continuing reaches the title screen (`PARADROID — BY ANDREW BRAYBROOK`), Briefing
-screen, and fire advances into the game intro.
+Verified via VICE MCP with a clean hard reset + autostart: during the Krill game
+transfer the border shows the animated raster bars; the `$1000` breakpoint shows RAM
+`$0801-$B301` byte-identical to the golden image and the exact golden register/flag
+state; continuing reaches the title screen (`PARADROID — BY ANDREW BRAYBROOK`),
+Briefing screen, and fire advances into the game intro. Stage 2 takes ~11.0 s at 1×
+PAL (~10.81M cycles including the border effect; ~8.8 s without it), compared with
+~110 s for stock KERNAL loading `GAME`.
 
 **Credit:** Loader by Krill (Krill's Loader Repository Version 194, Copyright 2022
 Gunnar Ruthenberg, BSD-3-clause; full license/attribution in

@@ -256,34 +256,40 @@ from stock KERNAL `LOAD` to Krill's Loader v194:
   loadto/endaddr/close APIs off. Builds at `INSTALL=$C060`, `RESIDENT=$CCF7`, `ZP=$E0`
   into `build/krill_install_c64.bin` (3,223 bytes) and
   `build/krill_resident_c64.bin` (224 bytes).
-- `loader/game_loader.asm` → `build/paradroid_loader_c000.bin` (3,543 bytes at
-  `$C000-$CDD6`): wrapper sets `$01=$37`, `$BA=8`, calls Krill install, then sets
-  `$BA=8` and calls resident `loadraw` with X/Y -> zero-terminated `"GAME"`, loading
-  `GAME` into `$0801-$B301`. Restores exact golden entry state using `LDA #$25; PHA;
-  PLP` for flags, `LDX #$F6; TXS`, `LDA #$37; LDX #0; LDY #$53`, `CLI`, `JMP $1000`
-  (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`, `N=0 V=0 B=0 D=0 I=0 Z=0 C=1`).
-- `loader/boot_loader.asm` → `build/paradroid_boot.prg` (3,800 bytes / 15 blocks):
-  BASIC line 10 `SYS 2064` at `$0801`; copy loop at `$0810` copies 14 pages from
+- `loader/game_loader.asm` → `build/paradroid_loader_c000.bin` (3,801 bytes at
+  `$C000-$CED8`): wrapper sets `$01=$37`, `$BA=8`, calls Krill install, then enables
+  a border raster effect and sets `$BA=8` and calls resident `loadraw` with X/Y ->
+  zero-terminated `"GAME"`, loading `GAME` into `$0801-$B301`. Raster effect flips
+  CIA1/VIC state via two raster IRQs per frame (top line 24, bottom line 256),
+  drawing six 3-scanline rainbow bars per border with scrolling palette; stops and
+  restores all saved VIC/CIA/IRQ state after loadraw. Restores exact golden entry
+  state using `LDA #$25; PHA; PLP` for flags, `LDX #$F6; TXS`, `LDA #$37; LDX #0;
+  LDY #$53`, `CLI`, `JMP $1000` (`PC=$1000 A=$37 X=0 Y=$53 SP=$F6`,
+  `N=0 V=0 B=0 D=0 I=0 Z=0 C=1`).
+- `loader/boot_loader.asm` → `build/paradroid_boot.prg` (4,058 bytes / 16 blocks):
+  BASIC line 10 `SYS 2064` at `$0801`; copy loop at `$0810` copies 16 pages from
   `$0900` (embedded stage-2 blob) to `$C000`, `JMP $C000`. Loading `GAME` overwrites
   `$0801-$B301` including this stub; `game_entry` later overwrites the temporary
   loader at `$C000` via `data_bank_C000_src`.
 - `tools/build.sh package` builds Krill with ca65/ld65, compiles vendored
   `third_party/cc1541/cc1541.c` (MIT) into `build/cc1541`, and builds the two-file D64
-  `build/paradroid_unpacked.d64`: `PARADROID` at track 18 sector 2 (15 blocks,
-  interleave 10 for stock KERNAL), `GAME` at track 19 sector 0 (173 blocks,
-  interleave 3 for Krill's native raw loader). Final directory block starts `00 ff`
-  and there are two directory entries (Krill requirements). cc1541 writes standard
-  PETSCII uppercase names.
+  `build/paradroid_unpacked.d64`: `PARADROID` at track 18 sector 2 (16 blocks,
+  interleave 10 for stock KERNAL), `GAME` on track 19 (sector 1 with 16-block boot,
+  173 blocks, interleave 3 for Krill's native raw loader). Final directory block
+  starts `00 ff` and there are two directory entries (Krill requirements). cc1541
+  writes standard PETSCII uppercase names.
 - VICE MCP verification (clean hard reset + autostart of the D64):
+  - screenshots during loadraw show animated rainbow raster bars in top/bottom
+    borders; `$0314/$0315` restored to `$EA31` and VIC state restored before entry;
   - breakpoint at `$1000`; RAM `$0801-$B301` byte-identical to golden
     (SHA-256 `9fa5ba19...3bba43c`);
   - entry registers/flags match golden exactly as above (B flag verified false via
     PLP status shadow);
   - continuing reached title screen (`PARADROID — BY ANDREW BRAYBROOK`) and Briefing
     screen; joystick port 2 fire started the game intro (`Game on!`);
-  - stage 2 from `$C000` to `$1000` measured 8,673,217 PAL cycles (~8.8 s at 1×;
-    ~1.2 s Krill install + ~7.5 s `GAME` raw load), vs ~110 s stock KERNAL for the
-    173-block game; stage 1 boot PRG (15 blocks) still uses stock KERNAL.
+  - stage 2 from `$C000` to `$1000` measured 10,810,935 PAL cycles (~11.0 s at 1×
+    with raster effect; 8,673,217 cycles / ~8.8 s without it), vs ~110 s stock KERNAL
+    for the 173-block game; stage 1 boot PRG (16 blocks) still uses stock KERNAL.
   - VICE restored afterward to golden snapshot `paradroid_post_decrunch_1000`
     (original packed disk, `WarpMode=0`).
 - `tools/lint_project.py` validates immutable hashes, project invariants, Krill

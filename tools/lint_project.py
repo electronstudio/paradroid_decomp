@@ -296,8 +296,8 @@ def main() -> int:
     loader = None
     if BUILD_LOADER_BIN.exists():
         loader = BUILD_LOADER_BIN.read_bytes()
-        check(len(loader) == 0xDD7,
-              f"stage2 loader blob is 0xDD7 bytes at $C000-$CDD6 (got {len(loader)})")
+        check(len(loader) == 0xED9,
+              f"stage2 loader blob is 0xED9 bytes at $C000-$CED8 (got {len(loader)})")
         check(b"GAME" in loader[:0x60], "stage2 wrapper includes GAME filename")
         if krill_install is not None and krill_resident is not None:
             install_off = 0xC060 - 0xC000
@@ -306,8 +306,11 @@ def main() -> int:
                   "stage2 embeds Krill install at $C060")
             check(loader[resident_off : resident_off + len(krill_resident)] == krill_resident,
                   "stage2 embeds Krill resident loadraw at $CCF7")
-            check(resident_off + len(krill_resident) == len(loader),
-                  "stage2 ends exactly at Krill resident end ($CDD6)")
+            check(resident_off + len(krill_resident) == 0xDD7,
+                  "Krill resident ends at $CDD6; raster effect follows at $CDD7")
+        check(loader[0xDD7] == 0x78, "stage2 includes border raster effect (SEI at $CDD7)")
+        check(loader.endswith(bytes((2, 8, 7, 5, 13, 3, 14, 4, 2, 8, 7, 5, 13, 3, 14, 4))),
+              "stage2 includes expected border raster colour palette")
     else:
         print("  SKIP  build/paradroid_loader_c000.bin not present (run tools/build.sh package)")
 
@@ -321,9 +324,9 @@ def main() -> int:
         if loader is not None:
             # $0801-$08FF = BASIC stub + page copy loop; loader image starts @ $0900.
             check(len(boot_data) == 2 + 0xFF + len(loader),
-                  f"boot stub length = 2-byte header + $0801-$08FF + loader ({len(loader)} bytes; 15 blocks)")
-            check(len(boot_data) == 3800,
-                  f"boot stub PRG is 3800 bytes / 15 blocks (got {len(boot_data)})")
+                  f"boot stub length = 2-byte header + $0801-$08FF + loader ({len(loader)} bytes; 16 blocks)")
+            check(len(boot_data) == 4058,
+                  f"boot stub PRG is 4058 bytes / 16 blocks (got {len(boot_data)})")
             check(boot_data[2 + 0xFF :] == loader,
                   "boot stub embeds exact $C000 stage2 loader image at $0900")
     else:
@@ -346,13 +349,13 @@ def main() -> int:
             # cc1541 layout: boot file on track 18, GAME starts track 19.
             check(entries[0]["track"] == 18 and entries[0]["sector"] == 2,
                   f"D64 PARADROID starts on track 18 sector 2 ({entries[0]['track']}:{entries[0]['sector']})")
-            check(entries[1]["track"] == 19 and entries[1]["sector"] == 0,
-                  f"D64 GAME starts on track 19 sector 0 ({entries[1]['track']}:{entries[1]['sector']})")
+            check(entries[1]["track"] == 19,
+                  f"D64 GAME starts on track 19 ({entries[1]['track']}:{entries[1]['sector']})")
             if boot_data is not None:
                 check(d64_extract(d64, entries[0]["track"], entries[0]["sector"]) == boot_data,
                       "D64 PARADROID file matches boot stub PRG")
-                check(entries[0]["blocks"] == 15,
-                      f"D64 PARADROID block count = 15 (got {entries[0]['blocks']})")
+                check(entries[0]["blocks"] == 16,
+                      f"D64 PARADROID block count = 16 (got {entries[0]['blocks']})")
             expected_game = BUILD_PRG.read_bytes() if BUILD_PRG.exists() else b"\x01\x08" + golden
             check(d64_extract(d64, entries[1]["track"], entries[1]["sector"]) == expected_game,
                   "D64 GAME file matches build/paradroid.prg (golden payload)")

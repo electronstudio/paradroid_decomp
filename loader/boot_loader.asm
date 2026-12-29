@@ -2,10 +2,10 @@
 ;
 ; Paradroid unpacked-build boot stub (stage 1)
 ;
-; A tiny BASIC program (line 10: SYS 2064) loads at $0801, copies the 14-page
-; stage-2 loader blob from $0900 to $C000, and jumps to $C000. The stage-2
-; loader (Krill's Loader wrapper) then fast-loads the unpacked game over
-; $0801-$B301 (including this stub).
+; A tiny BASIC program (line 10: SYS 2064) loads at $0801, copies the stage-2
+; loader blob from $0900 to $C000, and jumps to $C000. The stage-2 loader
+; (Krill's Loader wrapper + border raster effect) then fast-loads the unpacked
+; game over $0801-$B301 (including this stub).
 ;
 ; Assemble as a PRG:
 ;   64tass -C -o build/paradroid_boot.prg loader/boot_loader.asm
@@ -25,8 +25,8 @@ basic_end
         .byte 0, 0, 0          ; pad to $0810
 
 loader_boot
-        ; Copy 14 pages ($E00 bytes) from page-aligned $0900 to $C000.
-        ; Stage-2 blob is $DD7 bytes; trailing copied bytes are harmless free RAM.
+        ; Copy 16 pages ($1000 bytes) from page-aligned $0900 to $C000.
+        ; Trailing copied bytes beyond the stage-2 blob are harmless free RAM.
         lda #<$0900
         sta src+1
         lda #>$0900
@@ -35,7 +35,7 @@ loader_boot
         sta dst+1
         lda #>$c000
         sta dst+2
-        ldy #14
+        ldy #16
 page_loop
         ldx #0
 byte_loop

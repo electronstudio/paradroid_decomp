@@ -282,10 +282,14 @@ Plan:
 
 ## Open decisions / next action
 
-- **Next immediate action:** Step 6 — create the runnable unpacked build (loader +
-  image packaged as a two-file D64, or equivalent unpacked boot path) and validate
-  title/playable state in VICE. Step 5 source polish (scopes/enums/stale comment-name
-  cleanup) is optional/recommended before or alongside packaging.
+- **Next immediate action:** Step 5 — source structuring/readability on
+  `bin/paradroid_unpacked.regen2000proj` (scopes, enums, data formatting, stale comment
+  name cleanup, optional External File blobs), keeping `--verify` green. After Step 5,
+  do Step 6 — create the runnable unpacked build (loader + image packaged as a two-file
+  D64, or equivalent unpacked boot path) and validate title/playable state in VICE.
+- Handoff details for the new session (live services, helper client
+  `tools/r2000_client.py`, project stats, split-table pitfalls, build baseline commands)
+  are in `AGENTS.md` section "Step 5 handoff".
 - Keep R2000 export single-file 64tass canonical unless multi-file structure later
   required.
 - Confirm exact runnable packaging approach (two-file D64 loader preferred) after source

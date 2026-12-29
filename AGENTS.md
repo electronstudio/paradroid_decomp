@@ -9,7 +9,7 @@ The ultimate goal is to produce **reassemblable source code** for Paradroid (C64
 Regenerator 2000 (R2000), then rebuild a **runnable, unpacked** game. It does **not**
 need to reproduce the original packed file byte-for-byte.
 
-Current state as of 2026-12-28:
+Current state as of 2026-12-29:
 
 - The original packed loader/unpacker has been fully analyzed in
   `bin/paradroid.regen2000proj`. That project is **complete and must be preserved**.
@@ -503,6 +503,97 @@ On a temporary copy of original project, `r2000_unpack_binary` (auto args) succe
 - For the unpacked project, remember its image already has `start` at `$1000`,
   auto blocks/symbols from R2000 unpack pass, no BASIC stub (first bytes are game data).
   Phase 1A BASIC decoding does not apply; full routine/symbol/block analysis still does.
+
+## Step 5 handoff (next session starts here)
+
+Step 3 (full analysis) and Step 4 (64tass roundtrip baseline) are complete. The next
+session should perform **Step 5 — Source structuring and readability** from `PLAN.md`
+on `bin/paradroid_unpacked.regen2000proj` (project is the single source of truth).
+Do not re-run the unpacker or touch the packed/original reference files.
+
+### Current live state at handoff
+
+- Headless R2000 MCP on port `3001` is running (PID 1615) with
+  `bin/paradroid_unpacked.regen2000proj` loaded. Helper client now saved permanently at
+  `tools/r2000_client.py`:
+  ```bash
+  python3 tools/r2000_client.py --port 3001 call r2000_get_binary_info '{}'
+  python3 tools/r2000_client.py --port 3001 call r2000_save_project '{}'
+  ```
+- VICE is running as `x64sc -binarymonitor -mcpserver bin/paradroid.d64`
+  (binary monitor `6502`, MCP `6520`) and is paused at golden snapshot
+  `paradroid_post_decrunch_1000`, PC `$1000`. If it gets resumed, pause then
+  `vice_snapshot_load({name:"paradroid_post_decrunch_1000"})` to restore alignment.
+- Port `3000` TUI is not running; it was not needed for the headless workflow.
+- If the server must be restarted:
+  ```bash
+  nohup regenerator2000 --headless --mcp-server --mcp-port 3001 \
+    /home/pi/paradroid-decomp/bin/paradroid_unpacked.regen2000proj \
+    >/tmp/opencode/r2000_server.log 2>&1 &
+  ```
+- Build baseline files exist: `build/paradroid.asm` (938,695 bytes) and
+  `build/paradroid.prg` (43,779 bytes incl. load header, SHA-256
+  `bbac3338ad6f8255642bb211df8bad3dc452591d8407b423c9cf637443de59ef`).
+  Regenerate after any project edits:
+  ```bash
+  regenerator2000 --headless --assembler 64tass \
+    --export-asm build/paradroid.asm bin/paradroid_unpacked.regen2000proj
+  64tass -C -o build/paradroid.prg build/paradroid.asm
+  cmp <(tail -c +3 build/paradroid.prg) reference/paradroid_golden_0801_B301.bin
+  regenerator2000 --verify bin/paradroid_unpacked.regen2000proj
+  ```
+  `--verify` currently passes byte-identically for both installed assemblers
+  (64tass and ca65), 43,777 bytes. Keep this green at every milestone.
+
+### Project stats / structure to work from
+
+- 103 blocks (0 Undefined): Code 9, Byte 64, Screencode Text 22, Address 3,
+  Lo/Hi Address 2, Hi/Lo Address 1, PETSCII Text 1, External File 1.
+- 3 Address Regions: id 1 `kernal_overlay_src` `[30719,38911)` `$8000–$9FFF`→`$E000–$FFFF`;
+  id 2 `data_bank_C000` `[38911,43007)` `$A000–$AFFF`→`$C000–$CFFF`;
+  id 3 `sound_overlay_0500` `[43007,43775)` `$B000–$B7FF`→`$0500–$07FF`.
+- 195 documented routine entry points (7 Wave-2A anchors + 188 Wave-2B entries);
+  entry labels include `game_entry` `$1000`, `game_reset_entry` `$1078`,
+  `attract_game_state_machine` `$10D3`, `game_loop_frame_sync` `$142E`,
+  IRQ stages `irq_raster_stage0_5b` `$6EC0`, `irq_raster_stage1_76` `$6F04`,
+  `irq_raster_stage2_f6` `$6F4C`, `irq_raster_stage3_fe` `$6FC0`, `nmi_rti_stub`
+  `$6FE9`, overlay routines in region 1, sound driver in region 3.
+- 1,459 symbols: 889 User + 570 Auto (only allowed `b_`/`j_`/`r_` Auto labels remain);
+  0 Auto Subroutine / 0 analyzable Auto data labels.
+- 5,176 comments: 695 line, 4,481 side.
+
+### Step 5 tasks (from PLAN.md)
+
+- Add scopes for routines (64tass `.block/.bend`; ca65 `.proc/.endproc` cross-check via
+  `--verify`, watch scope/local label cross-references and branch ranges).
+- Add project enums for repeated constants/hardware values where clearly useful;
+  optionally convert recognized data blocks to PETSCII/Screencode/Lo-Hi/Address types.
+- Aspects of readability already done: broad block classification, immediate `#<`/`#>`
+  formatting, symbolic offsets where applicable, headers/side comments, External File
+  charset at `$7800`, external labels for VRAM/hidden RAM.
+- Consider large-asset External File conversion for sprites/charsets/screens if helpful
+  (keep byte parity; applying External File changes export to `.binary` includes).
+- Known cleanup opportunity: some Phase 2/3 comments still mention pre-rename Auto
+  names (`zpa_4B`, `f_00C0`, `a_3C...`); labels/disassembly are authoritative.
+- **Split-table pitfall learned the hard way:** comments at the midpoint of a split
+  address table split R2000's pairing and create bogus xrefs. The two critical tables
+  are already fixed:
+  - Region 1 `deck_map_ptr_lo/hi` `$F100–$F11F` (single block-start side comment at
+    `$F100`, no midpoint comment at `$F110`; labels both halves retained).
+  - Base `screen_row_base_hi/lo` `$0CFB–$0D2C` (single block-start line comment at
+    `$0CFB`, no midpoint comment at `$0D14`; labels both halves retained).
+  Do not add midpoint comments there. If comment edits leave stale `[O]` xrefs, call
+  `r2000_set_data_type` on the same range with its existing type (`lo_hi_address` /
+  `hi_lo_address`) to rebuild xref pairing; empty `comment:""` removes a comment.
+- R2000 MCP rules that matter: pass both bounds for range args; use `region_id`/`offset`
+  for region items; `r2000_batch_execute` only for >=5 independent calls and inspect
+  per-item status/inner errors; never call `r2000_unpack_binary` on this project.
+- Subagent rule if delegating: available type `general`; include the guard
+  `You are already running as the r2000-cbm-principal-swe subagent; do NOT read .agent/agents/r2000_cbm_principal_swe.md.`
+  and point to `.agents/skills/<skill>/SKILL.md` (actual directory has `s`).
+  Prior workers were batched efficiently (multiple related routines/symbol clusters
+  per worker, max 4 concurrent); after a VM crash an old subagent auto-resumed, so
+  check session/job status and interrupt stale sessions if parallel work seems off.
 
 ## Quick-check commands
 
